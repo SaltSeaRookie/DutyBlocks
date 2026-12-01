@@ -853,7 +853,7 @@ window.DB_TEMPLATES = (function () {
   function blankNode(parent, data) {
     return Object.assign({
       id: uid(), parent, children: [], name: '', icon: '', people: [], cost: 0, budget: 0, spent: 0,
-      deadline: '', status: '', source: '', note: '', desc: '', key: false, color: '', collapsed: false,
+      deadline: '', status: '', source: '', note: '', desc: '', key: false, color: '', collapsed: false, off: null,
     }, data || {});
   }
   function newProject(name, kind) {
@@ -1086,7 +1086,8 @@ window.DB_TEMPLATES = (function () {
       }
     };
     walk(p.rootId);
-    return { root: p.rootId, models, kids };
+    const key = p.settings.dir;
+    return { root: p.rootId, models, kids, off: (id) => (p.nodes[id] && p.nodes[id].off ? p.nodes[id].off[key] : null) };
   }
   function vNode(t, id, parent, m) {
     t.models[id] = Object.assign({ id, status: null, alerts: [], people: [], bg: '#eef1f5', simple: P.settings.simple }, m);
@@ -1198,8 +1199,19 @@ window.DB_TEMPLATES = (function () {
       return c;
     };
     place(t.root, 0);
-    const breadth = Math.max(1, n) * slot - G.breadth, depth = (maxD + 1) * step - G.depth;
-    return dir === 'down' ? { pos, edges, w: breadth, h: depth } : { pos, edges, w: depth, h: breadth };
+    // 使用者拖移過的位置：位移會帶著整個子樹
+    if (t.off) {
+      const shift = (id, dx, dy) => {
+        const o = t.off(id); dx += o ? o.x : 0; dy += o ? o.y : 0;
+        pos[id].x += dx; pos[id].y += dy;
+        t.kids[id].forEach((k) => shift(k, dx, dy));
+      };
+      shift(t.root, 0, 0);
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    Object.values(pos).forEach((r) => { minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h); });
+    Object.values(pos).forEach((r) => { r.x -= minX; r.y -= minY; });
+    return { pos, edges, w: maxX - minX, h: maxY - minY, ox: minX, oy: minY };
   }
   // 連線：母節點 → 子節點的貝茲曲線控制點
   function edgePts(a, b, dir) {
@@ -1465,6 +1477,7 @@ window.DB_TEMPLATES = (function () {
     if (id === targetId || isAncestor(id, targetId)) return toast('不能移到自己底下');
     commit(() => {
       const n = P.nodes[id];
+      n.off = null;
       const old = P.nodes[n.parent];
       old.children.splice(old.children.indexOf(id), 1);
       const tg = P.nodes[targetId];
@@ -1476,6 +1489,23 @@ window.DB_TEMPLATES = (function () {
       }
       ui.sel = id;
     });
+  }
+  function moveOffset(id, dx, dy) {
+    const key = P.settings.dir;
+    commit(() => {
+      const n = P.nodes[id];
+      n.off = n.off || {};
+      const o = n.off[key] || { x: 0, y: 0 };
+      n.off[key] = { x: Math.round(o.x + dx), y: Math.round(o.y + dy) };
+      ui.sel = id;
+    });
+  }
+  function resetOffsets(id) {
+    commit(() => {
+      const walk = (x) => { const n = P.nodes[x]; if (n.off) n.off[P.settings.dir] = null; n.children.forEach(walk); };
+      walk(id || P.rootId);
+    });
+    toast(id ? '已恢復自動排列' : '全部節點已恢復自動排列');
   }
   function assignPerson(k) {
     const n = P.nodes[ui.sel], x = P.people[k];
@@ -1586,7 +1616,8 @@ window.DB_TEMPLATES = (function () {
       ${isRoot ? '' : `<div class="full"><div style="font-size:12px;color:var(--ink2);font-weight:600;margin-bottom:4px">位置</div><div class="chips">
         <button class="btn sm" data-mv="up">← 往前</button><button class="btn sm" data-mv="down">往後 →</button><button class="btn sm" data-mv="out">升一層</button>
         <select class="inp" data-mv="to" style="width:auto;flex:1;min-width:160px;min-height:32px;padding:4px"><option value="">移到…底下</option>${nodeOpts.join('')}</select></div>
-        <div class="hint">電腦也可以直接拖拉積木；手機長按積木再拖。</div></div>`}
+        <button class="btn sm" data-mv="reset" style="margin-top:6px">↺ 恢復自動位置</button>
+        <div class="hint">拖到另一個節點上＝改層級；拖到空白處＝自由移動位置（底下的節點一起移）。手機長按再拖。</div></div>`}
     </div>`;
     const foot = document.createElement('div');
     foot.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;width:100%';
@@ -1634,6 +1665,7 @@ window.DB_TEMPLATES = (function () {
         else if (mv === 'down' && k < par.children.length - 1) moveNode(id, par.children[k + 1], 'after');
         else if (mv === 'out' && par.parent) moveNode(id, par.id, 'after');
         else if (mv === 'to' && b.value) { moveNode(id, b.value, 'child'); closeModal(); }
+        else if (mv === 'reset') resetOffsets(id);
       };
       if (b.tagName === 'SELECT') b.onchange = go; else b.onclick = go;
     });
@@ -1659,9 +1691,10 @@ window.DB_TEMPLATES = (function () {
         <button class="btn sm" data-ren="${p.id}">改名</button><button class="btn sm" data-dup="${p.id}">複製</button><button class="btn sm dng" data-del="${p.id}">刪除</button></div>`;
       }).join('')}</div>
       <div class="menu-sec">新增專案</div>
-      <button class="choice" data-new="chief"><b>🏢 科長角度範本：遊憩科業務總覽</b><span>一個科一張圖，看分工與預算。業務類別 → 工作項目（承辦人）→ 工作內容說明。</span></button>
+      <button class="choice" data-new="chief"><b>🏢 科長角度：科的業務總覽（引導建立）</b><span>一個科一張圖，看分工與預算。填科名、人員、業務類別與工作項目，只建立你填的內容。</span></button>
       <button class="choice" data-new="staff"><b>👤 承辦人角度：我的工作清單（引導建立）</b><span>一個人一張圖，顧期限與執行率。回答幾個問題，只建立你自己負責的工作。</span></button>
-      <button class="choice" data-new="blank"><b>⬜ 空白專案</b><span>從一塊總目標積木開始自己拆。</span></button>`;
+      <button class="choice" data-new="blank"><b>⬜ 空白專案</b><span>從一塊總目標積木開始自己拆。</span></button>
+      <button class="choice" data-new="sample"><b>📖 看範例：遊憩科業務總覽</b><span>完整的範例圖（承辦人A～F 為代號），想先看看完整樣子時用。</span></button>`;
       $$('[data-open]', body).forEach((b) => (b.onclick = () => { closeModal(); switchProject(b.dataset.open); }));
       $$('[data-ren]', body).forEach((b) => (b.onclick = () => {
         const p = store.projects.find((x) => x.id === b.dataset.ren);
@@ -1684,15 +1717,15 @@ window.DB_TEMPLATES = (function () {
           save(); render(); openProjects();
         }, '刪除', true);
       }));
-      $$('[data-new]', body).forEach((b) => (b.onclick = () => (b.dataset.new === 'staff' ? staffWizard() : newProjectFlow(b.dataset.new))));
+      $$('[data-new]', body).forEach((b) => (b.onclick = () => ({ staff: staffWizard, chief: chiefWizard }[b.dataset.new] || (() => newProjectFlow(b.dataset.new)))()));
     };
     draw();
     openModal('專案', body, null, true);
   }
   function newProjectFlow(kind) {
-    const def = kind === 'chief' ? '遊憩科' : '新專案';
+    const def = kind === 'sample' ? '遊憩科（範例）' : '新專案';
     promptBox('新增專案', '專案名稱（例如：遊憩科、王小明的工作）', def, (name) => {
-      const p = kind === 'blank' ? newProject(name, 'chief') : fromTemplate(kind, name);
+      const p = kind === 'blank' ? newProject(name, 'chief') : fromTemplate('chief', name);
       if (kind === 'blank') addPerson(p, { name: '我' });
       store.projects.push(p); switchProject(p.id);
       if (kind !== 'blank') toast('已從範本建立。範本裡的承辦人A～F 是代號，請到「承辦人名單」換成真實姓名。', 5000);
@@ -1788,6 +1821,128 @@ window.DB_TEMPLATES = (function () {
     closeModal.after = () => { if (!P) welcome(); };
   }
 
+
+  // ---------- 科長引導建立 ----------
+  // 四步驟：單位 → 人員 → 業務類別 → 工作項目與主辦人；只建立填了的內容
+  function chiefWizard() {
+    const PRESETS = window.DB_TEMPLATES.chief.filter((c) => !/未來/.test(c.name)).map((c) => ({ name: c.name, icon: c.icon }));
+    const blankP = () => ({ name: '', status: '正式' });
+    const st = { step: 1, unit: '', chief: '', people: [blankP(), blankP(), blankP()], vol: '', cats: [], items: {}, future: true };
+    const body = document.createElement('div');
+    const foot = document.createElement('div');
+    foot.style.cssText = 'display:flex;gap:8px;width:100%;align-items:center';
+    const steps = ['單位', '人員', '業務類別', '工作項目'];
+    const staff = () => st.people.map((x, k) => ({ ...x, k })).filter((x) => x.name.trim());
+    const draw = () => {
+      const head = `<div class="wiz-steps">${steps.map((t, k) => `<span class="${k + 1 === st.step ? 'on' : k + 1 < st.step ? 'done' : ''}">${k + 1 < st.step ? '✓' : k + 1} ${t}</span>`).join('')}</div>`;
+      if (st.step === 1) {
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">這張圖的最上層是你的科（單位），用來看全科的分工與預算。</p>
+          <div class="frm"><label class="full">科別／單位名稱 *<input data-w="unit" value="${esc(st.unit)}" placeholder="例如：遊憩科" maxlength="30"></label>
+          <label class="full">科長姓名（選填）<input data-w="chief" value="${esc(st.chief)}" placeholder="例如：陳大文"></label></div>`;
+      } else if (st.step === 2) {
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">科裡有哪些承辦人？先填姓名就好，職稱、顏色之後可在「承辦人名單」補。名單順序就是快捷鍵 1～9。</p>
+          ${st.people.map((x, k) => `<div class="list-row"><span class="kbd">${k + 1}</span><input class="inp" data-pn="${k}" value="${esc(x.name)}" placeholder="姓名">
+            <select class="inp" data-ps="${k}" style="max-width:90px">${PERSON_STATUS.map((v) => `<option ${x.status === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            <button class="btn sm dng" data-px="${k}" title="移除">✕</button></div>`).join('')}
+          <button class="btn" id="wizAddP" style="margin-top:8px">＋ 再加一位</button>
+          <div class="frm" style="margin-top:12px"><label class="full">解說志工等不承辦案件的人力（人數，選填）<input data-w="vol" inputmode="numeric" value="${esc(st.vol)}" placeholder="0"></label></div>`;
+      } else if (st.step === 3) {
+        const all = PRESETS.concat(st.cats.filter((c) => !PRESETS.some((x) => x.name === c.name)));
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">科裡有哪幾類業務？點選即可，可以多選，之後也能再加。</p>
+          <div class="chips">${all.map((c) => `<button class="chip ${st.cats.some((x) => x.name === c.name) ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon || '')} ${esc(c.name)}</button>`).join('')}</div>
+          <div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="wizCustom" placeholder="其他類別，輸入後按「加入」"><button class="btn" id="wizAdd">加入</button></div>
+          <div class="menu-sec">另外幫你準備</div>
+          <label class="chk" style="display:flex"><input type="checkbox" data-wc="future" ${st.future ? 'checked' : ''}> 💡 未來可能新增業務 — 評估中的業務放這裡，不計入統計</label>`;
+      } else {
+        const ppl = staff();
+        st.cats.forEach((c) => { if (!st.items[c.name] || !st.items[c.name].length) st.items[c.name] = [{ name: '', pi: '' }]; });
+        body.innerHTML = head + (st.cats.length ? `<p class="hint" style="margin-top:0">每一類有哪些工作項目、由誰主辦？名稱空著的列會略過。經費、期限之後在圖上點兩下補。</p>
+          ${st.cats.map((c) => `<div class="tgroup" style="margin-bottom:10px"><h4><span>${esc(c.icon || '')} ${esc(c.name)}</span></h4><div style="padding:6px 10px">
+            ${st.items[c.name].map((it, k) => `<div class="list-row"><input class="inp" data-in="${esc(c.name)}|${k}" value="${esc(it.name)}" placeholder="工作項目，例如：年度活動計畫">
+              <select class="inp" data-ip="${esc(c.name)}|${k}" style="max-width:130px"><option value="">主辦：未指派</option>${ppl.map((x) => `<option value="${x.k}" ${String(it.pi) === String(x.k) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+              <button class="btn sm dng" data-ix="${esc(c.name)}|${k}">✕</button></div>`).join('')}
+            <button class="btn sm" data-ia="${esc(c.name)}" style="margin-top:6px">＋ 新增項目</button></div></div>`).join('')}`
+          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立只有科名的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
+      }
+      foot.innerHTML = `${st.step > 1 ? '<button class="btn" data-nav="-1">← 上一步</button>' : ''}<span class="spacer"></span>
+        ${st.step < 4 ? '<button class="btn pri" data-nav="1">下一步 →</button>' : '<button class="btn pri" data-nav="done">完成，開始使用</button>'}`;
+      $$('[data-w]', body).forEach((el) => (el.oninput = () => { st[el.dataset.w] = el.value; }));
+      const first = $('[data-w=unit]', body) || $('[data-pn="0"]', body);
+      if (first && window.innerWidth > 700) first.focus();
+      const unitInp = $('[data-w=unit]', body);
+      if (unitInp) unitInp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) go(1); };
+      $$('[data-pn]', body).forEach((el) => {
+        el.oninput = () => { st.people[+el.dataset.pn].name = el.value; };
+        el.onkeydown = (e) => { // 在最後一列按 Enter 自動多一列
+          if (e.key !== 'Enter' || e.isComposing) return;
+          const k = +el.dataset.pn;
+          if (k === st.people.length - 1) { st.people.push(blankP()); draw(); }
+          const nx = $(`[data-pn="${k + 1}"]`, body); if (nx) nx.focus();
+        };
+      });
+      $$('[data-ps]', body).forEach((el) => (el.onchange = () => { st.people[+el.dataset.ps].status = el.value; }));
+      $$('[data-px]', body).forEach((b) => (b.onclick = () => { st.people.splice(+b.dataset.px, 1); if (!st.people.length) st.people.push(blankP()); draw(); }));
+      if ($('#wizAddP', body)) $('#wizAddP', body).onclick = () => { st.people.push(blankP()); draw(); $(`[data-pn="${st.people.length - 1}"]`, body).focus(); };
+      $$('[data-cat]', body).forEach((b) => (b.onclick = () => {
+        const nm = b.dataset.cat, k = st.cats.findIndex((x) => x.name === nm);
+        if (k >= 0) st.cats.splice(k, 1); else st.cats.push(PRESETS.find((x) => x.name === nm) || { name: nm, icon: catIconFor(nm) });
+        draw();
+      }));
+      const addC = () => { const v = $('#wizCustom', body).value.trim(); if (v && !st.cats.some((x) => x.name === v)) st.cats.push({ name: v, icon: catIconFor(v) }); draw(); };
+      if ($('#wizAdd', body)) { $('#wizAdd', body).onclick = addC; $('#wizCustom', body).onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) addC(); }; }
+      $$('[data-wc]', body).forEach((el) => (el.onchange = () => { st[el.dataset.wc] = el.checked; }));
+      const ref = (v) => { const i = v.lastIndexOf('|'); return [st.items[v.slice(0, i)], +v.slice(i + 1)]; };
+      $$('[data-in]', body).forEach((el) => {
+        el.oninput = () => { const [a, k] = ref(el.dataset.in); a[k].name = el.value; };
+        el.onkeydown = (e) => {
+          if (e.key !== 'Enter' || e.isComposing) return;
+          const [a, k] = ref(el.dataset.in);
+          if (k === a.length - 1) { a.push({ name: '', pi: a[k].pi }); draw(); }
+          const nm = el.dataset.in.slice(0, el.dataset.in.lastIndexOf('|'));
+          const nx = body.querySelector(`[data-in="${CSS.escape(nm + '|' + (k + 1))}"]`); if (nx) nx.focus();
+        };
+      });
+      $$('[data-ip]', body).forEach((el) => (el.onchange = () => { const [a, k] = ref(el.dataset.ip); a[k].pi = el.value; }));
+      $$('[data-ix]', body).forEach((b) => (b.onclick = () => { const [a, k] = ref(b.dataset.ix); a.splice(k, 1); draw(); }));
+      $$('[data-ia]', body).forEach((b) => (b.onclick = () => { const a = st.items[b.dataset.ia]; a.push({ name: '', pi: a.length ? a[a.length - 1].pi : '' }); draw(); }));
+      $$('[data-nav]', foot).forEach((b) => (b.onclick = () => go(b.dataset.nav)));
+    };
+    const go = (d) => {
+      if (d === 'done') return finish();
+      d = +d;
+      if (d > 0 && st.step === 1 && !st.unit.trim()) { toast('請先填科別／單位名稱'); return; }
+      st.step = Math.max(1, Math.min(4, st.step + d)); draw();
+    };
+    const finish = () => {
+      const unit = st.unit.trim();
+      const p = newProject(unit, 'chief');
+      if (st.chief.trim()) addPerson(p, { name: st.chief.trim(), title: '科長', status: '正式' });
+      const idOf = {};
+      staff().forEach((x) => { idOf[x.k] = addPerson(p, { name: x.name.trim(), status: x.status }).id; });
+      p.volunteers = num(st.vol);
+      window.DB_TEMPLATES.SOURCES.forEach((x) => p.sources.push({ id: uid(), name: x }));
+      const add = (parentId, data) => { const n = blankNode(parentId, data); p.nodes[n.id] = n; p.nodes[parentId].children.push(n.id); return n; };
+      st.cats.forEach((c) => {
+        const cat = add(p.rootId, { name: c.name, icon: c.icon || '' });
+        (st.items[c.name] || []).filter((it) => it.name.trim()).forEach((it) => add(cat.id, { name: it.name.trim(), people: idOf[it.pi] ? [idOf[it.pi]] : [] }));
+      });
+      if (st.future) add(p.rootId, { name: '未來可能新增業務', icon: '💡', status: 'eval', desc: '評估中的業務，不計入統計' });
+      store.projects.push(p);
+      closeModal.after = null;
+      closeModal();
+      switchProject(p.id);
+      ui.statsOpen = window.innerWidth > 900; render();
+      openModal('完成！接下來這樣用', `<ol style="line-height:1.9;padding-left:20px;margin:0">
+        <li>點兩下工作項目，填<b>經費、核定預算、期限</b>，經費會自動往上加總</li>
+        <li>選取節點後按數字鍵 <span class="kbd">1</span>～<span class="kbd">9</span> 快速指派承辦人；右側<b>統計面板</b>看分工是否公平</li>
+        <li>上方切到<b>人力面、預算面、時程面</b>看全科狀況</li>
+        <li>「☰ 功能 → 匯出個人專案」可以把某人的工作轉給他當起始圖</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
+    };
+    draw();
+    openModal('建立科的業務總覽', body, foot, true);
+    closeModal.after = () => { if (!P) welcome(); };
+  }
+
   // ---------- 承辦人名單 ----------
   function openPeople() {
     const body = document.createElement('div');
@@ -1850,13 +2005,13 @@ window.DB_TEMPLATES = (function () {
       <div class="menu-sec">備份與還原</div><div class="menu-grid">
         <button data-m="bk1">💾 備份本專案（JSON）</button><button data-m="bkall">💾 備份全部專案</button><button data-m="import">📥 匯入 JSON</button><button data-m="history">🕘 歷史版本</button></div>
       <div class="menu-sec">其他</div><div class="menu-grid">
-        <button data-m="undo">↶ 復原</button><button data-m="redo">↷ 重做</button><button data-m="help">❓ 使用說明與快捷鍵</button></div>
+        <button data-m="relayout">↺ 全部恢復自動排列</button><button data-m="undo">↶ 復原</button><button data-m="redo">↷ 重做</button><button data-m="help">❓ 使用說明與快捷鍵</button></div>
       <p class="hint" style="margin-top:14px">資料只存在這台裝置的瀏覽器裡（不會上傳）。換電腦或手機時，用「備份」匯出 JSON，再到另一台「匯入」。<br>請勿把備份檔上傳到公開的 GitHub，避免承辦人與經費資料外流。</p>`;
     openModal('功能', body, null, true);
     $$('#modalWrap [data-m]').forEach((b) => (b.onclick = () => {
       const m = b.dataset.m; closeModal();
       ({ people: openPeople, sources: openSources, png: exportPNG, pdf: openPdf, xlsx: exportXLSX, personal: openPersonal,
-        bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, undo, redo, help: openHelp })[m]();
+        relayout: () => resetOffsets(null), bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, undo, redo, help: openHelp })[m]();
     }));
   }
   function openHelp() {
@@ -1868,7 +2023,7 @@ window.DB_TEMPLATES = (function () {
         <li><span class="kbd">F2</span> 直接改名；<span class="kbd">空白鍵</span> 摺疊／展開；<span class="kbd">Delete</span> 刪除（有子項時先詢問）</li>
         <li><span class="kbd">Ctrl+Z</span>／<span class="kbd">Ctrl+Y</span> 復原／重做；方向鍵移動選取</li>
         <li><span class="kbd">1</span>～<span class="kbd">9</span> 把選取的積木指派給承辦人名單第 N 位（再按一次取消）</li>
-        <li>拖拉積木：放到另一塊中間＝變成它的子項；放到前後兩側（向右展開時是上下、往下展開時是左右）＝同層調整順序</li>
+        <li>拖拉節點：放到另一塊中間＝變成它的子項；放到前後兩側＝同層調整順序；<b>放到空白處＝自由移動位置</b>（左右上下都可以，底下的節點一起移）。「☰ 功能 → 全部恢復自動排列」可復原</li>
         <li><b>滑鼠滾輪</b>放大縮小（以游標位置為中心）；按住<b>滾輪</b>或左鍵拖曳空白處可移動畫面；方向鍵在節點間移動</li>
       </ul>
       <p><b>手機</b></p>
@@ -2193,7 +2348,7 @@ window.DB_TEMPLATES = (function () {
     const root = np.nodes[np.rootId]; root.people = [me.id];
     const copySub = (id, parentId) => {
       const o = P.nodes[id];
-      const n = blankNode(parentId, Object.assign(clone(o), { id: uid(), parent: parentId, children: [], people: [], collapsed: false }));
+      const n = blankNode(parentId, Object.assign(clone(o), { id: uid(), parent: parentId, children: [], people: [], collapsed: false, off: null }));
       np.nodes[n.id] = n; np.nodes[parentId].children.push(n.id);
       o.children.forEach((c) => copySub(c, n.id));
       return n;
@@ -2270,7 +2425,10 @@ window.DB_TEMPLATES = (function () {
     const clearDrop = () => $$('.drop-child,.drop-before,.drop-after', tree).forEach((x) => x.classList.remove('drop-child', 'drop-before', 'drop-after'));
     const startDrag = () => {
       if (!pd || P.settings.view !== 'biz' || pd.id === P.rootId || pd.id.startsWith('ua:')) return;
-      drag = { id: pd.id, target: null, mode: null };
+      const sub = [];
+      const col = (id) => { sub.push(id); (cur.t.kids[id] || []).forEach(col); };
+      col(pd.id);
+      drag = { id: pd.id, target: null, mode: null, x0: pd.x, y0: pd.y, els: sub.map((id) => tree.querySelector(`[data-id="${CSS.escape(id)}"]`)).filter(Boolean) };
       const g = document.createElement('div'); g.className = 'drag-ghost'; g.textContent = P.nodes[pd.id].name || '（未命名）';
       document.body.appendChild(g); drag.ghost = g;
       const el = tree.querySelector(`[data-id="${CSS.escape(pd.id)}"]`); if (el) el.classList.add('ghost-src');
@@ -2280,11 +2438,22 @@ window.DB_TEMPLATES = (function () {
     const moveDrag = (x, y) => {
       drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px';
       clearDrop(); drag.target = null;
+      // 預覽：整個子樹跟著游標移動
+      const dx = (x - drag.x0) / ui.scale, dy = (y - drag.y0) / ui.scale;
+      drag.dx = dx; drag.dy = dy;
+      drag.els.forEach((e) => { e.style.transform = `translate(${dx}px,${dy}px)`; e.style.pointerEvents = 'none'; });
+      drag.ghost.textContent = (P.nodes[drag.id].name || '（未命名）') + '　移動位置';
       const el = document.elementFromPoint(x, y);
       const b = el && el.closest('.blk');
-      if (!b || b.classList.contains('phantom')) return;
+      const autoScroll = () => {
+        const br = board.getBoundingClientRect();
+        if (x < br.left + 30) board.scrollLeft -= 12; else if (x > br.right - 30) board.scrollLeft += 12;
+        if (y < br.top + 30) board.scrollTop -= 12; else if (y > br.bottom - 30) board.scrollTop += 12;
+      };
+      if (!b || b.classList.contains('phantom')) return autoScroll();
       const tid = b.dataset.id;
-      if (isAncestor(drag.id, tid)) return;
+      if (isAncestor(drag.id, tid)) return autoScroll();
+      drag.ghost.textContent = (P.nodes[drag.id].name || '（未命名）') + '　→ 放到「' + (P.nodes[tid].name || '未命名') + '」' + ({ child: '底下', before: '前面', after: '後面' }[drag.mode || 'child'] || '');
       const r = b.getBoundingClientRect();
       const rel = P.settings.dir === 'down' ? (x - r.left) / r.width : (y - r.top) / r.height;
       let mode = 'child';
@@ -2292,6 +2461,7 @@ window.DB_TEMPLATES = (function () {
       else if (tid !== P.rootId && rel > 0.75) mode = 'after';
       b.classList.add('drop-' + mode);
       drag.target = tid; drag.mode = mode;
+      drag.ghost.textContent = (P.nodes[drag.id].name || '（未命名）') + '　→ 放到「' + (P.nodes[tid].name || '未命名') + '」' + { child: '底下', before: '前面', after: '後面' }[mode];
       // 拖到邊緣時自動捲動
       const br = board.getBoundingClientRect();
       if (x < br.left + 30) board.scrollLeft -= 12; else if (x > br.right - 30) board.scrollLeft += 12;
@@ -2300,7 +2470,9 @@ window.DB_TEMPLATES = (function () {
     const endDrag = () => {
       const d = drag; drag = null;
       d.ghost.remove(); clearDrop();
-      if (d.target) moveNode(d.id, d.target, d.mode); else render();
+      if (d.target) moveNode(d.id, d.target, d.mode);
+      else if (Math.abs(d.dx || 0) > 4 || Math.abs(d.dy || 0) > 4) moveOffset(d.id, d.dx, d.dy);
+      else render();
     };
     tree.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('.blk');
@@ -2441,19 +2613,22 @@ window.DB_TEMPLATES = (function () {
   }
   function welcome() {
     openModal('歡迎使用承辦積木', `<p style="margin-top:0;line-height:1.6">把業務一層層拆成積木，每塊標上承辦人和經費，經費自動往上加總，分工是否公平隨時看得到。資料只存在這台裝置的瀏覽器。</p>
-      <button class="choice" data-new="chief"><b>🏢 科長角度：遊憩科業務總覽（範本）</b><span>一個科一張圖，看分工與預算。</span></button>
+      <button class="choice" data-new="chief"><b>🏢 科長角度：科的業務總覽</b><span>一個科一張圖，看分工與預算。跟著 4 個步驟填，只建立你填的內容。</span></button>
       <button class="choice" data-new="staff"><b>👤 承辦人角度：我的工作清單</b><span>一個人一張圖，顧期限與執行率。跟著 3 個步驟填，只建立你自己的工作，不用刪範例。</span></button>
       <button class="choice" data-new="blank"><b>⬜ 空白專案</b><span>從一塊總目標開始自己拆。</span></button>
-      <button class="choice" data-new="import"><b>📥 匯入備份檔（JSON）</b><span>從其他電腦或手機帶過來的資料。</span></button>`);
+      <button class="choice" data-new="import"><b>📥 匯入備份檔（JSON）</b><span>從其他電腦或手機帶過來的資料。</span></button>
+      <p class="hint" style="text-align:center;margin:4px 0 0">想先看完整樣子？<a href="#" data-new="sample">開啟遊憩科範例</a></p>`);
     $('#modalWrap .mx').remove();
     $('#modalWrap').onclick = null;
-    $$('#modalWrap [data-new]').forEach((b) => (b.onclick = () => {
+    $$('#modalWrap [data-new]').forEach((b) => (b.onclick = (e) => {
+      e.preventDefault();
       const k = b.dataset.new;
       if (k === 'import') return pickImport();
       if (k === 'staff') return staffWizard();
+      if (k === 'chief') return chiefWizard();
       let p;
       if (k === 'blank') { p = newProject('我的專案', 'chief'); addPerson(p, { name: '我' }); }
-      else p = fromTemplate('chief', '遊憩科');
+      else p = fromTemplate('chief', '遊憩科（範例）');
       store.projects.push(p); store.created = Date.now();
       closeModal(); switchProject(p.id);
       if (k !== 'blank') toast('範本裡的承辦人A～F 是代號，請到「☰ 功能 → 承辦人名單」換成真實姓名。', 5000);
