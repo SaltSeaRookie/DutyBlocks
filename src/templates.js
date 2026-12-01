@@ -1,4 +1,4 @@
-// 範本：科長角度（遊憩科業務總覽）與承辦人角度（我的工作清單）
+// 範本：科長角度（遊憩科業務總覽）。承辦人角度改用引導建立（app.js 的 staffWizard）
 // 文字格式：每行一塊積木，用兩個空白表示一層縮排。
 //   名稱 | 承辦人代號(逗號分隔，第一位為主辦) | 內容說明 | 旗標
 //   旗標：key=重點、eval=評估中、icon=emoji
@@ -45,27 +45,6 @@ window.DB_TEMPLATES = (function () {
 💡 未來可能新增業務 | | 評估中的業務先列在這裡，不指派承辦人、不計入統計 | eval
 `;
 
-  const STAFF = `
-🎪 遊憩活動規劃及執行
-  年度活動計畫
-    活動行事曆簽核
-    經費概算提報
-  委外活動案 | | | key
-    需求規劃與預算簽核
-    招標公告與評選會議
-    契約簽訂
-    期中履約督導
-    期末驗收
-    核銷付款
-🗂️ 綜合業務
-  科內經費控管
-    每月執行率彙整
-    預算保留或流用簽辦
-🤝 協辦事項
-  每季業務報表（主辦：承辦人C） | | 提供活動辦理資料
-⚡ 臨時交辦 | | 長官交辦事項放這裡，隨時新增，完成後收合
-`;
-
   function parse(text) {
     const out = [];
     const stack = [{ depth: -1, children: out }];
@@ -91,5 +70,5 @@ window.DB_TEMPLATES = (function () {
     return out;
   }
 
-  return { PEOPLE, SOURCES, chief: parse(CHIEF), staff: parse(STAFF) };
+  return { PEOPLE, SOURCES, chief: parse(CHIEF) };
 })();
