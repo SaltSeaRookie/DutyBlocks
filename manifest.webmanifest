@@ -1,0 +1,16 @@
+{
+  "name": "承辦積木——公務人員工作規劃小幫手",
+  "short_name": "承辦積木",
+  "description": "積木式心智圖：拆解業務、標承辦人與經費、自動加總、看分工是否公平。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#2f6fdd",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
