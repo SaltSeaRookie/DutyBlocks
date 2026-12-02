@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f6fdd">
+<meta name="theme-color" content="#1d3557">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="承辦積木">
-<meta name="description" content="承辦積木——公務人員工作規劃小幫手：積木式心智圖，拆解業務、標承辦人與經費、自動加總。">
+<meta name="description" content="承辦積木——公務人員工作規劃小幫手：心智圖拆解業務、標承辦人與經費、自動加總。">
 <title>承辦積木</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,114 +15,144 @@
 <style>
 :root {
   color-scheme: light;
-  --ink: #1f2933;
-  --ink2: #52606d;
-  --ink3: #8a96a3;
-  --line: #d9dee5;
-  --bg: #f5f6f8;
+  --ink: #17202c;
+  --ink2: #4a5566;
+  --ink3: #8591a3;
+  --line: #dfe4eb;
+  --line2: #eef1f5;
+  --bg: #f3f5f8;
   --panel: #ffffff;
-  --accent: #2f6fdd;
-  --accent-soft: #e6eefc;
-  --danger: #d64545;
-  --warn: #e08a00;
-  --ok: #2e9e5b;
+  --brand: #1d3557;
+  --accent: #2456a4;
+  --accent-h: #1c4787;
+  --accent-soft: #e9eff8;
+  --danger: #c23b3b;
+  --warn: #b86e00;
+  --ok: #2b8a57;
   --radius: 10px;
-  --top-h: 96px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, .08);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, .18);
+  --top-h: 101px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--ink); font-size: 14px; overflow: hidden; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font-size: 14px; overflow: hidden; -webkit-text-size-adjust: 100%; font-variant-numeric: tabular-nums; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
+.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.spacer { flex: 1; }
+.muted { color: var(--ink3); }
+.hint { color: var(--ink3); font-size: 12px; line-height: 1.6; }
+
+/* ---------- 品牌 ---------- */
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; border: 0; background: transparent; padding: 0; color: var(--ink); text-align: left; }
+.brand .logo { width: 30px; height: 30px; flex: none; }
+.brand b { font-size: 16px; letter-spacing: .5px; display: block; line-height: 1.1; }
+.brand small { display: block; font-size: 11px; color: var(--ink3); font-weight: 400; margin-top: 2px; }
 
 /* ---------- 工具列 ---------- */
 #top { position: fixed; inset: 0 0 auto 0; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 20; }
-.bar1 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 52px; }
-.brand { font-weight: 700; font-size: 16px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.brand small { font-weight: 400; color: var(--ink3); font-size: 12px; }
-.proj-btn { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; max-width: 40vw; min-width: 0; }
-.proj-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.spacer { flex: 1; }
-#saved { color: var(--ink3); font-size: 12px; white-space: nowrap; }
-.tbtn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; white-space: nowrap; min-height: 36px; }
-.tbtn:hover { background: var(--accent-soft); }
-.tbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.tbtn:disabled { opacity: .4; cursor: default; }
-.bar2 { display: flex; align-items: center; gap: 6px; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+.bar1 { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 56px; }
+.crumb { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: 10px; padding-left: 14px; border-left: 1px solid var(--line); height: 28px; }
+.crumb-home { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink2); padding: 6px 8px; border-radius: 6px; }
+.crumb-home:hover { background: var(--line2); color: var(--ink); }
+.crumb-sep { color: var(--ink3); }
+.proj-btn { border: 0; background: transparent; font-weight: 600; padding: 6px 8px; border-radius: 6px; min-width: 0; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-btn:hover { background: var(--line2); }
+#saved { color: var(--ink3); font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+#saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+#saved:empty::before { display: none; }
+.tbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 0 12px; height: 34px; white-space: nowrap; color: var(--ink2); font-size: 13px; font-weight: 500; }
+.tbtn:hover { background: var(--line2); color: var(--ink); }
+.tbtn.on { background: var(--accent-soft); border-color: #bcd0ee; color: var(--accent); }
+.tbtn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tbtn.pri:hover { background: var(--accent-h); }
+.tbtn:disabled { opacity: .4; cursor: default; background: #fff; }
+.bar2 { display: flex; align-items: flex-end; gap: 16px; padding: 0 16px; height: 44px; overflow-x: auto; scrollbar-width: none; }
 .bar2::-webkit-scrollbar { display: none; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
-.seg button { border: 0; background: #fff; padding: 6px 12px; white-space: nowrap; border-right: 1px solid var(--line); min-height: 34px; }
-.seg button:last-child { border-right: 0; }
-.seg button.on { background: var(--accent); color: #fff; }
-.chk { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; flex: none; min-height: 34px; cursor: pointer; user-select: none; }
-.chk input { margin: 0; }
-.desk-only { }
+.tabs { display: flex; gap: 2px; flex: none; height: 100%; }
+.tabs button { border: 0; background: transparent; padding: 0 14px; height: 100%; color: var(--ink2); font-weight: 500; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.bar2 .tools { display: flex; align-items: center; gap: 10px; margin-left: auto; height: 100%; flex: none; }
+.seg { display: inline-flex; background: var(--line2); border-radius: 8px; padding: 2px; flex: none; }
+.seg button { border: 0; background: transparent; padding: 0 10px; height: 28px; border-radius: 6px; white-space: nowrap; color: var(--ink2); font-size: 12px; font-weight: 500; }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); cursor: pointer; user-select: none; white-space: nowrap; flex: none; }
+.switch input { appearance: none; -webkit-appearance: none; width: 30px; height: 18px; border-radius: 999px; background: #cfd6df; position: relative; margin: 0; cursor: pointer; transition: background .15s; }
+.switch input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: left .15s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { left: 14px; }
 @media (max-width: 760px) {
   .desk-only { display: none !important; }
   .brand small { display: none; }
-  .bar1 { padding: 6px 8px; gap: 6px; }
-  .bar2 { padding: 0 8px 6px; }
+  .bar1 { padding: 0 10px; gap: 6px; }
+  .crumb { margin-left: 2px; padding-left: 8px; }
+  .crumb-home span { display: none; }
+  .bar2 { padding: 0 6px; gap: 10px; }
+  .tabs button { padding: 0 10px; }
+  .tbtn { padding: 0 9px; }
 }
 
-#banner { position: fixed; left: 0; right: 0; top: var(--top-h); z-index: 15; background: #fff6e0; border-bottom: 1px solid #f0d58a; padding: 8px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+#banner { position: fixed; left: 0; right: 0; top: var(--top-h); z-index: 15; background: #fff8e8; border-bottom: 1px solid #f1dcaa; color: #6b4b00; padding: 8px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 
 /* ---------- 主區 ---------- */
 #main { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top-h); display: flex; }
 #board { flex: 1; overflow: auto; position: relative; background:
-  radial-gradient(circle, #dde2e8 1px, transparent 1px) 0 0 / 22px 22px, var(--bg); touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
-#stage { position: relative; margin: 24px; }
+  radial-gradient(circle, #d9dee6 1px, transparent 1.2px) 0 0 / 24px 24px, var(--bg); touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+#stage { position: relative; }
 #tree { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.edges path { fill: none; stroke-width: 2; }
-#timeView { flex: 1; overflow: auto; padding: 16px; }
-#stats { width: 340px; flex: none; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 12px; }
-#stats h3 { margin: 4px 0 8px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+.edges path { fill: none; stroke-width: 1.8; }
+#timeView { flex: 1; overflow: auto; padding: 20px; }
+#stats { width: 340px; flex: none; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 16px; }
+#stats h3 { margin: 0 0 12px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; letter-spacing: .3px; }
 .stats-close { display: none; }
 @media (max-width: 900px) {
-  #stats { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 62vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.15); z-index: 30; }
-  .stats-close { display: inline-block; }
+  #stats { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 62vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: var(--shadow-lg); z-index: 30; }
+  .stats-close { display: inline-flex; }
 }
 .stbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-.stbl th, .stbl td { padding: 6px 4px; border-bottom: 1px solid #eef0f3; text-align: right; white-space: nowrap; }
+.stbl th, .stbl td { padding: 8px 4px; border-bottom: 1px solid var(--line2); text-align: right; white-space: nowrap; }
 .stbl th:first-child, .stbl td:first-child { text-align: left; }
-.stbl th { color: var(--ink2); font-weight: 600; font-size: 12px; }
+.stbl th { color: var(--ink3); font-weight: 600; font-size: 11px; letter-spacing: .3px; }
 .stbl tr.row { cursor: pointer; }
-.stbl tr.row:hover { background: #f3f6fb; }
+.stbl tr.row:hover { background: #f6f8fb; }
 .stbl tr.sel { background: var(--accent-soft); }
-.stbl tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
-.pbar { height: 6px; background: #eef0f3; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+.stbl tr.tot td { font-weight: 700; border-top: 1px solid var(--line); border-bottom: 0; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.pbar { height: 4px; background: var(--line2); border-radius: 2px; overflow: hidden; margin-top: 4px; }
 .pbar i { display: block; height: 100%; background: var(--accent); }
-.muted { color: var(--ink3); }
-.hint { color: var(--ink3); font-size: 12px; line-height: 1.5; }
 
-/* ---------- 積木 ---------- */
-.blk { position: absolute; border-radius: 10px; box-shadow: 0 1px 3px rgba(15,23,42,.10); background: var(--bg); border: 1px solid rgba(0,0,0,.12); color: #1f2933; overflow: hidden;
-  padding: 5px 7px 5px 12px; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default; transition: opacity .15s, box-shadow .15s; }
-.blk::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--bar, transparent); }
-.blk.sel { box-shadow: 0 0 0 3px var(--accent); z-index: 2; }
+/* ---------- 節點 ---------- */
+.blk { position: absolute; border-radius: 8px; box-shadow: var(--shadow-sm); background: #fff; border: 1px solid rgba(16, 24, 40, .13); color: #17202c; overflow: hidden;
+  padding: 6px 8px 6px 13px; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default; transition: opacity .15s, box-shadow .15s; }
+.blk:hover { box-shadow: var(--shadow-md); }
+.blk::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bar, transparent); }
+.blk.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); z-index: 2; }
 .blk.over { border: 2px solid var(--danger); }
 .blk.done { opacity: .55; }
-.blk.eval { border-style: dashed; opacity: .75; }
+.blk.eval { border-style: dashed; opacity: .78; }
 .blk.dim { opacity: .18; }
 .blk.ghost-src { opacity: .35; }
-.blk.phantom { background: transparent !important; border: 2px dashed #9aa3ad; color: #52606d; align-items: center; justify-content: center; text-align: center; padding: 6px; }
+.blk.phantom { background: rgba(255,255,255,.5) !important; border: 1.5px dashed #9aa3ad; box-shadow: none; color: var(--ink2); align-items: center; justify-content: center; text-align: center; padding: 6px; font-size: 13px; }
 .blk.phantom::before { display: none; }
-.blk.root { border: 2px solid #52606d; }
-.blk.root .b-name { font-size: 16px; }
+.blk.root { border: 2px solid var(--brand); }
+.blk.root .b-name { font-size: 16px; color: var(--brand); }
 .b-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; line-height: 18px; gap: 4px; min-height: 18px; }
 .b-tl, .b-tr { display: flex; align-items: center; gap: 2px; white-space: nowrap; overflow: hidden; }
 .b-tr { justify-content: flex-end; min-width: 0; }
-.b-cost { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.b-tog { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px -4px; border-radius: 4px; font-size: 11px; color: #52606d; cursor: pointer; }
-.b-tog:hover { background: rgba(0,0,0,.08); }
-.b-name { font-weight: 700; font-size: 14px; line-height: 1.25; text-align: center; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
-.blk.key .b-name { color: #d32f2f; }
-.b-desc { font-size: 11px; color: #52606d; text-align: center; line-height: 1.3; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
+.b-cost { font-weight: 600; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
+.b-tog { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px -4px; border-radius: 4px; font-size: 10px; color: var(--ink3); cursor: pointer; }
+.b-tog:hover { background: rgba(0,0,0,.07); color: var(--ink); }
+.b-name { font-weight: 600; font-size: 14px; line-height: 1.3; text-align: center; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
+.blk.key .b-name { color: #c62828; }
+.b-desc { font-size: 11px; color: var(--ink2); text-align: center; line-height: 1.35; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
 .b-desc .ov { color: var(--danger); font-weight: 600; }
-.b-bot { margin-top: auto; display: flex; justify-content: space-between; font-size: 11px; color: #3e4c59; gap: 4px; line-height: 16px; }
+.b-bot { margin-top: auto; display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); gap: 4px; line-height: 16px; }
 .b-ppl { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 .b-dl { white-space: nowrap; }
 .b-dl.late { color: var(--danger); font-weight: 700; }
@@ -132,99 +162,146 @@ button { cursor: pointer; }
 .blk.drop-after { box-shadow: 0 5px 0 0 var(--ok); }
 .dir-down .blk.drop-before { box-shadow: -5px 0 0 0 var(--ok); }
 .dir-down .blk.drop-after { box-shadow: 5px 0 0 0 var(--ok); }
-.drag-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 6px 10px; background: #fff; border: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.2); font-weight: 600; transform: translate(-50%, -130%); white-space: nowrap; }
-.inline-ed { position: absolute; z-index: 5; font-size: 14px; font-weight: 700; padding: 4px 6px; border: 2px solid var(--accent); border-radius: 6px; text-align: center; background: #fff; }
+.drag-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 6px 10px; background: var(--brand); color: #fff; border-radius: 6px; box-shadow: var(--shadow-md); font-size: 12px; font-weight: 600; transform: translate(-50%, -150%); white-space: nowrap; }
+.inline-ed { position: absolute; z-index: 5; font-size: 14px; font-weight: 600; padding: 4px 6px; border: 2px solid var(--accent); border-radius: 6px; text-align: center; background: #fff; outline: none; }
+.blk.wide .b-name, .blk.wide .b-desc { text-align: left; padding-left: 4px; }
 
 /* 簡潔模式 */
-.simple .blk { background: #fff !important; border-color: #9aa3ad; }
-.simple .blk::before { background: #52606d; opacity: .5; }
+.simple .blk { background: #fff !important; border-color: #9aa3ad; box-shadow: none; }
+.simple .blk::before { background: #52606d; opacity: .45; }
 .simple .blk.key .b-name { color: inherit; text-decoration: underline; }
 
 /* ---------- 浮動控制 ---------- */
-#zoom { position: fixed; right: 12px; bottom: 12px; z-index: 12; display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-#zoom button { border: 0; background: transparent; min-width: 36px; height: 36px; border-radius: 6px; font-size: 16px; }
-#zoom button:hover { background: var(--accent-soft); }
-#zoomPct { font-size: 12px !important; }
-body.stats-open #zoom { right: 352px; }
-@media (max-width: 900px) { body.stats-open #zoom { right: 12px; } }
-#actbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 13; display: flex; gap: 2px; background: #1f2933; color: #fff; border-radius: 12px; padding: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100vw - 16px); overflow-x: auto; }
-#actbar button { border: 0; background: transparent; color: #fff; padding: 8px 10px; border-radius: 8px; white-space: nowrap; min-height: 40px; }
-#actbar button:hover { background: rgba(255,255,255,.12); }
-@media (max-width: 760px) { #actbar { bottom: 60px; } #actbar button { padding: 8px; font-size: 13px; } }
+#zoom { position: fixed; right: 16px; bottom: 16px; z-index: 12; display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 3px; box-shadow: var(--shadow-md); }
+#zoom button { border: 0; background: transparent; width: 34px; height: 32px; border-radius: 7px; color: var(--ink2); display: inline-flex; align-items: center; justify-content: center; }
+#zoom button:hover { background: var(--line2); color: var(--ink); }
+#zoomPct { width: 52px !important; font-size: 12px; font-weight: 600; }
+body.stats-open #zoom { right: 356px; }
+@media (max-width: 900px) { body.stats-open #zoom { right: 16px; } }
+#actbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 13; display: flex; gap: 2px; background: var(--brand); color: #fff; border-radius: 10px; padding: 4px; box-shadow: var(--shadow-lg); max-width: calc(100vw - 16px); overflow-x: auto; }
+#actbar button { border: 0; background: transparent; color: #e6ecf5; padding: 0 12px; border-radius: 7px; white-space: nowrap; height: 36px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+#actbar button:hover { background: rgba(255,255,255,.12); color: #fff; }
+#actbar button:disabled { opacity: .4; }
+#actbar .sep { width: 1px; background: rgba(255,255,255,.18); margin: 6px 2px; }
+@media (max-width: 760px) { #actbar { bottom: 64px; } #actbar button { padding: 0 9px; } #actbar .ic { display: none; } }
 
 /* ---------- 時程面 ---------- */
-.tgroup { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin: 0 auto 14px; max-width: 900px; overflow: hidden; }
-.tgroup h4 { margin: 0; padding: 10px 14px; font-size: 14px; background: #f7f8fa; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.tgroup { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin: 0 auto 14px; max-width: 900px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.tgroup h4 { margin: 0; padding: 10px 16px; font-size: 13px; background: #f8f9fb; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; letter-spacing: .3px; }
 .tgroup.late h4 { color: var(--danger); }
-.titem { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #f0f2f5; align-items: center; cursor: pointer; }
+.titem { display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line2); align-items: center; cursor: pointer; }
 .titem:last-child { border-bottom: 0; }
 .titem:hover { background: #f7f9fc; }
 .titem .tmain { flex: 1; min-width: 0; }
 .titem .tpath { font-size: 12px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .titem .tname { font-weight: 600; }
-.titem .tname.key { color: #d32f2f; }
-.titem .tdate { text-align: right; font-size: 12px; white-space: nowrap; }
-.titem .tdate b { display: block; font-size: 14px; }
+.titem .tname.key { color: #c62828; }
+.titem .tdate { text-align: right; font-size: 12px; white-space: nowrap; color: var(--ink2); }
+.titem .tdate b { display: block; font-size: 14px; color: var(--ink); }
+
+/* ---------- 首頁 ---------- */
+body.at-home #top, body.at-home #main, body.at-home #banner, body.at-home #actbar, body.at-home #zoom { display: none !important; }
+#home { position: fixed; inset: 0; overflow: auto; background: var(--bg); z-index: 5; }
+.home-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 0 24px; height: 60px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.home-body { max-width: 1080px; margin: 0 auto; padding: 36px 24px 64px; }
+.home-hero h1 { margin: 0 0 8px; font-size: 24px; letter-spacing: .5px; color: var(--brand); }
+.home-hero p { margin: 0; color: var(--ink2); line-height: 1.7; max-width: 680px; }
+.home-h { display: flex; align-items: baseline; gap: 10px; margin: 36px 0 14px; font-size: 13px; color: var(--ink2); letter-spacing: 1px; font-weight: 700; }
+.home-h .muted { font-weight: 400; letter-spacing: 0; }
+.home-new { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.ncard { display: flex; flex-direction: column; gap: 8px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s, transform .15s; min-height: 150px; }
+.ncard:hover { border-color: #b7c9e6; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.ncard .nic { width: 38px; height: 38px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+.ncard .nic .ic { width: 20px; height: 20px; }
+.ncard b { font-size: 15px; }
+.ncard span { color: var(--ink2); font-size: 13px; line-height: 1.6; }
+.ncard.feature { border-color: #c9d8ef; }
+.ncard.feature .nic { background: var(--brand); color: #fff; }
+.ncard.ghost { background: transparent; box-shadow: none; border-style: dashed; }
+.home-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.pcard { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.pcard:hover { border-color: #b7c9e6; box-shadow: var(--shadow-md); }
+.pcard.cur { border-color: var(--accent); }
+.pcard .pmain { border: 0; background: transparent; text-align: left; padding: 16px 18px 12px; display: block; width: 100%; }
+.pcard .ptag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; margin-bottom: 8px; }
+.pcard .ptag.staff { color: #2b6b4f; background: #e6f3ec; }
+.pcard .pname { display: block; font-size: 16px; font-weight: 700; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pcard .pstats div { font-size: 11px; color: var(--ink3); }
+.pcard .pstats b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+.pcard .pfoot { display: flex; align-items: center; gap: 2px; padding: 8px 10px 8px 18px; border-top: 1px solid var(--line2); font-size: 12px; color: var(--ink3); }
+.pcard .pfoot button { border: 0; background: transparent; color: var(--ink2); width: 30px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.pcard .pfoot button:hover { background: var(--line2); color: var(--ink); }
+.pcard .pfoot button.dng:hover { color: var(--danger); background: #fbecec; }
+.home-note { margin-top: 32px; padding: 14px 16px; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; color: var(--ink2); font-size: 13px; line-height: 1.7; }
+.home-note.warn { background: #fff8e8; border-color: #f1dcaa; color: #6b4b00; }
+@media (max-width: 760px) { .home-head { padding: 0 14px; } .home-body { padding: 24px 14px 48px; } .home-hero h1 { font-size: 20px; } }
 
 /* ---------- 對話框 ---------- */
-#modalWrap { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.modal { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+#modalWrap { position: fixed; inset: 0; background: rgba(17, 25, 40, .45); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { background: #fff; border-radius: 12px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
 .modal.wide { max-width: 760px; }
-.mhead { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.mhead h2 { margin: 0; font-size: 17px; }
-.mx { border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 4px 8px; }
-.mbody { padding: 14px 16px; overflow: auto; flex: 1; }
-.mfoot { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.mhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.mhead h2 { margin: 0; font-size: 16px; letter-spacing: .3px; }
+.mx { border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 4px 8px; color: var(--ink3); border-radius: 6px; }
+.mx:hover { background: var(--line2); color: var(--ink); }
+.mbody { padding: 18px 20px; overflow: auto; flex: 1; }
+.mfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; background: #fafbfc; border-radius: 0 0 12px 12px; }
 @media (max-width: 600px) {
   #modalWrap { padding: 0; align-items: stretch; }
   .modal, .modal.wide { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+  .mfoot { border-radius: 0; }
 }
-.btn { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; min-height: 38px; }
-.btn:hover { background: #f3f6fb; }
+.btn { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 0 14px; height: 36px; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink); }
+.btn:hover { background: var(--line2); }
 .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.pri:hover { background: #255ec0; }
-.btn.dng { color: var(--danger); border-color: #f0c4c4; }
-.btn.sm { padding: 4px 8px; min-height: 30px; font-size: 13px; }
-.frm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.btn.pri:hover { background: var(--accent-h); }
+.btn.dng { color: var(--danger); border-color: #efcaca; }
+.btn.dng:hover { background: #fbecec; }
+.btn.sm { padding: 0 9px; height: 30px; font-size: 13px; }
+.frm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
 .frm .full { grid-column: 1 / -1; }
-.frm label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink2); font-weight: 600; }
-.frm input:not([type=checkbox]):not([type=color]), .frm select, .frm textarea, .inp { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 15px; font-weight: 400; color: var(--ink); background: #fff; width: 100%; min-height: 40px; }
+.frm label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink2); font-weight: 600; }
+.frm input:not([type=checkbox]):not([type=color]), .frm select, .frm textarea, .inp { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 400; color: var(--ink); background: #fff; width: 100%; min-height: 38px; }
+.frm input:focus, .frm select:focus, .frm textarea:focus, .inp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(36, 86, 164, .14); }
 .frm textarea { min-height: 72px; resize: vertical; }
-.frm input:disabled { background: #f3f4f6; color: var(--ink2); }
+.frm input:disabled { background: #f4f6f8; color: var(--ink2); }
 @media (max-width: 480px) { .frm { grid-template-columns: 1fr; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 4px; }
-.chip.on { background: var(--accent-soft); border-color: var(--accent); }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 4px; }
+.chip:hover { border-color: #b7c9e6; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .chip .ord { background: var(--accent); color: #fff; border-radius: 999px; font-size: 10px; padding: 0 5px; }
 .emo { font-size: 20px; border: 1px solid transparent; background: transparent; border-radius: 6px; width: 36px; height: 36px; }
 .emo:hover, .emo.on { border-color: var(--accent); background: var(--accent-soft); }
-.list-row { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0f2f5; flex-wrap: wrap; }
+.list-row { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line2); flex-wrap: wrap; }
 .list-row .inp { flex: 1; min-width: 90px; width: auto; }
-.list-row input[type=color] { width: 40px; height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff; }
-.plist .pitem { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
-.plist .pitem.cur { border-color: var(--accent); background: var(--accent-soft); }
+.list-row input[type=color] { width: 38px; height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff; }
+.plist .pitem { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
 .plist .pitem .pn { flex: 1; min-width: 0; }
 .plist .pitem .pn b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.menu-grid button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; min-height: 48px; }
-.menu-grid button:hover { background: var(--accent-soft); }
-.menu-sec { font-size: 12px; color: var(--ink3); font-weight: 700; margin: 14px 0 6px; }
+.menu-sec { font-size: 11px; color: var(--ink3); font-weight: 700; letter-spacing: 1px; margin: 18px 0 8px; }
 .menu-sec:first-child { margin-top: 0; }
-.kbd { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; background: #fafbfc; }
-.choice { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.menu-grid button { display: flex; align-items: flex-start; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; }
+.menu-grid button:hover { border-color: #b7c9e6; background: #f8fafd; }
+.menu-grid button .ic { width: 18px; height: 18px; color: var(--accent); margin-top: 1px; }
+.menu-grid button b { display: block; font-size: 13px; font-weight: 600; }
+.menu-grid button span { display: block; font-size: 12px; color: var(--ink3); margin-top: 2px; }
+.kbd { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; background: #fafbfc; font-family: inherit; }
+#toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 200; font-size: 13px; box-shadow: var(--shadow-lg); max-width: calc(100vw - 32px); }
+.empty { text-align: center; color: var(--ink3); padding: 40px 16px; }
+@media (max-width: 760px) { #toast { bottom: auto; top: 112px; } }
+
+.wiz-steps { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.wiz-steps span { flex: 1; min-width: 80px; text-align: center; padding: 7px 4px; border-radius: 6px; background: var(--line2); color: var(--ink3); font-size: 12px; font-weight: 600; }
+.wiz-steps span.on { background: var(--accent); color: #fff; }
+.wiz-steps span.done { background: var(--accent-soft); color: var(--accent); }
+.chk { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; user-select: none; font-size: 13px; }
+.choice { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
 .choice:hover { border-color: var(--accent); background: var(--accent-soft); }
 .choice b { display: block; font-size: 15px; margin-bottom: 2px; }
 .choice span { color: var(--ink2); font-size: 13px; }
-#toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 200; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
-.empty { text-align: center; color: var(--ink3); padding: 40px 16px; }
-
-@media (max-width: 760px) { #toast { bottom: auto; top: 110px; } }
-.blk.wide .b-name, .blk.wide .b-desc { text-align: left; padding-left: 4px; }
-
-.wiz-steps { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-.wiz-steps span { flex: 1; min-width: 90px; text-align: center; padding: 6px 4px; border-radius: 8px; background: #f0f2f5; color: var(--ink3); font-size: 13px; font-weight: 600; }
-.wiz-steps span.on { background: var(--accent); color: #fff; }
-.wiz-steps span.done { background: var(--accent-soft); color: var(--accent); }
 
 @media print {
   #top, #zoom, #actbar, #stats, #banner { display: none !important; }
@@ -233,30 +310,66 @@ body.stats-open #zoom { right: 352px; }
 </style>
 </head>
 <body>
+<!-- 首頁 -->
+<section id="home" hidden>
+  <header class="home-head">
+    <button class="brand" data-go-home title="首頁"><span data-logo></span><span><b>承辦積木</b><small>公務人員工作規劃小幫手</small></span></button>
+    <span class="spacer"></span>
+    <button class="tbtn" id="homeImport"><span data-ic="upload"></span><span class="desk-only">匯入備份</span></button>
+    <button class="tbtn" id="homeBackup"><span data-ic="save"></span><span class="desk-only">備份全部專案</span></button>
+    <button class="tbtn" id="homeHelp"><span data-ic="help"></span><span class="desk-only">使用說明</span></button>
+  </header>
+  <div class="home-body">
+    <div class="home-hero">
+      <h1>把業務拆成心智圖，分工與經費一目了然</h1>
+      <p>每項工作標上承辦人、經費與期限，經費自動往上加總，超支與逾期自動提醒；人力、預算、時程一鍵切換，並可匯出 Excel 分工表、PDF 與圖片。</p>
+    </div>
+    <div id="homeNotice"></div>
+    <div class="home-h">我的專案 <span class="muted" id="homeCount"></span></div>
+    <div class="home-list" id="homeList"></div>
+    <div class="home-h">建立新的工作圖</div>
+    <div class="home-new">
+      <button class="ncard feature" data-new="chief"><span class="nic" data-ic="users"></span><b>主管角度</b><span>一個單位一張圖，看全體分工與預算。依步驟填單位、人員、業務類別與工作項目。</span></button>
+      <button class="ncard feature" data-new="staff"><span class="nic" data-ic="user"></span><b>承辦人角度</b><span>一個人一張圖，顧期限與執行率。依步驟填姓名、負責的業務與手上的案件。</span></button>
+      <button class="ncard" data-new="blank"><span class="nic" data-ic="file"></span><b>空白專案</b><span>從一個總目標開始，自己一層層拆解。</span></button>
+      <button class="ncard ghost" data-new="sample"><span class="nic" data-ic="book"></span><b>開啟範例</b><span>遊憩科業務總覽的完整範例，先看看做好的樣子。</span></button>
+    </div>
+    <div class="home-note"><span data-ic="lock"></span><div>資料只存在這台裝置的瀏覽器，不會上傳到任何伺服器。換電腦或手機時，請用「備份全部專案」匯出檔案，再到另一台「匯入備份」。備份檔請勿上傳到公開網站。</div></div>
+  </div>
+</section>
+
+<!-- 工作圖 -->
 <header id="top">
   <div class="bar1">
-    <div class="brand">🧱 承辦積木 <small>公務人員工作規劃小幫手</small></div>
-    <button class="proj-btn" id="projBtn" title="切換或新增專案">📁 <span id="projName">專案</span> ▾</button>
+    <button class="brand" data-go-home title="回首頁"><span data-logo></span><span class="desk-only"><b>承辦積木</b></span></button>
+    <div class="crumb">
+      <button class="crumb-home" data-go-home title="回首頁"><span data-ic="home"></span><span>首頁</span></button>
+      <span class="crumb-sep">/</span>
+      <button class="proj-btn" id="projBtn" title="點擊改名"><span id="projName">專案</span></button>
+    </div>
     <div class="spacer"></div>
-    <span id="saved"></span>
-    <button class="tbtn desk-only" id="undoBtn" title="復原 (Ctrl+Z)">↶ 復原</button>
-    <button class="tbtn desk-only" id="redoBtn" title="重做 (Ctrl+Y)">↷ 重做</button>
-    <button class="tbtn" id="statsBtn" title="承辦人統計面板">📊 <span class="desk-only">統計</span></button>
-    <button class="tbtn" id="menuBtn" title="匯出、備份與設定">☰ <span class="desk-only">功能</span></button>
+    <span id="saved" class="desk-only"></span>
+    <button class="tbtn desk-only" id="undoBtn" title="復原 (Ctrl+Z)"><span data-ic="undo"></span></button>
+    <button class="tbtn desk-only" id="redoBtn" title="重做 (Ctrl+Y)"><span data-ic="redo"></span></button>
+    <button class="tbtn" id="statsBtn" title="承辦人統計面板"><span data-ic="chart"></span><span class="desk-only">統計</span></button>
+    <button class="tbtn" id="menuBtn" title="匯出、備份與設定"><span data-ic="menu"></span><span class="desk-only">功能</span></button>
   </div>
   <div class="bar2">
-    <div class="seg" id="viewSeg">
+    <nav class="tabs" id="viewSeg">
       <button data-view="biz">業務面</button>
       <button data-view="people">人力面</button>
       <button data-view="budget">預算面</button>
       <button data-view="time">時程面</button>
       <button data-view="person">依承辦人</button>
+    </nav>
+    <div class="tools">
+      <div class="seg" id="dirSeg" title="心智圖展開方向">
+        <button data-dir="both">左右展開</button>
+        <button data-dir="right">向右展開</button>
+        <button data-dir="down">往下展開</button>
+      </div>
+      <label class="switch" title="關閉色彩與 emoji，正式文件用"><input type="checkbox" id="simpleChk"> 簡潔模式</label>
     </div>
-    <div class="seg" id="dirSeg" title="心智圖展開方向">
-      <button data-dir="right">→ 向右展開</button>
-      <button data-dir="down">↓ 往下展開</button>
-    </div>
-    <label class="chk" title="關閉色彩與 emoji，正式文件用"><input type="checkbox" id="simpleChk"> 簡潔模式</label>
   </div>
 </header>
 <div id="banner" hidden></div>
@@ -266,17 +379,18 @@ body.stats-open #zoom { right: 352px; }
   <aside id="stats" hidden></aside>
 </main>
 <div id="actbar" hidden>
-  <button data-act="sib" title="Enter">＋同層</button>
-  <button data-act="child" title="Tab">＋下層</button>
-  <button data-act="edit" title="雙擊 / F2">✎ 編輯</button>
-  <button data-act="fold" title="空白鍵">▾ 摺疊</button>
-  <button data-act="del" title="Delete">🗑 刪除</button>
+  <button data-act="sib" title="Enter"><span data-ic="plus"></span>同層</button>
+  <button data-act="child" title="Tab"><span data-ic="child"></span>下層</button>
+  <span class="sep"></span>
+  <button data-act="edit" title="雙擊 / F2"><span data-ic="edit"></span>編輯</button>
+  <button data-act="fold" title="空白鍵"><span data-ic="fold"></span><span class="lbl">摺疊</span></button>
+  <button data-act="del" title="Delete"><span data-ic="trash"></span>刪除</button>
 </div>
 <div id="zoom">
-  <button id="zOut" title="縮小">－</button>
+  <button id="zOut" title="縮小（滾輪往下）"><span data-ic="minus"></span></button>
   <button id="zoomPct" title="恢復 100%">100%</button>
-  <button id="zIn" title="放大">＋</button>
-  <button id="zFit" title="整張放進畫面">⤢</button>
+  <button id="zIn" title="放大（滾輪往上）"><span data-ic="plus"></span></button>
+  <button id="zFit" title="整張放進畫面"><span data-ic="fit"></span></button>
 </div>
 <div id="modalWrap" hidden></div>
 <div id="toast" hidden></div>
@@ -792,11 +906,49 @@ window.DB_TEMPLATES = (function () {
   const SNAP_KEY = 'dutyblocks.snapshots';
   const SNAP_MAX = 10;
   // 心智圖排版：節點大小與間距
+  const MARGIN = 32; // 畫布四周留白（與 CSS #stage margin 相同）
   const NODE_W = 200, NODE_H = 100, GAP_R = { depth: 64, breadth: 14 }, GAP_D = { depth: 56, breadth: 18 };
   const CAT_COLORS = [
-    ['藍', '#5b8def'], ['綠', '#4caf7a'], ['橘', '#f39c4a'], ['紫', '#9b7bd4'], ['粉', '#e57fa8'],
-    ['青', '#3fb5c0'], ['黃', '#e5c13d'], ['紅', '#e06666'], ['灰', '#9aa3ad'], ['棕', '#b08560'],
+    ['藍', '#4e79a7'], ['綠', '#59a14f'], ['橘', '#f28e2b'], ['紫', '#8f6bb3'], ['粉', '#d37295'],
+    ['青', '#4fa3a5'], ['黃', '#d4a72c'], ['紅', '#e15759'], ['灰', '#8c96a3'], ['棕', '#9c755f'],
   ];
+  // 介面圖示（線條風格 SVG）
+  const ICP = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M8 16v-5M13 16V7M18 16v-8"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    child: '<path d="M6 3v10a4 4 0 0 0 4 4h9"/><path d="m15 13 4 4-4 4"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    fold: '<path d="m7 9 5 5 5-5"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-3.5-5.8"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    upload: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+    save: '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    pdf: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+    share: '<path d="M15 3h6v6M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+    layout: '<path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 21v-5h5"/>',
+    coins: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9.3c-.5-.8-1.5-1.3-2.8-1.3-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.3 0-2.4-.5-2.9-1.4M12 6v2M12 16v2"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    alert: '<path d="M12 3 2 21h20z"/><path d="M12 10v4M12 18h.01"/>',
+  };
+  const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICP[k] || ''}</svg>`;
+  const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d3557"/><rect x="6" y="13" width="8" height="6" rx="1.5" fill="#fff"/><rect x="19" y="6" width="8" height="5" rx="1.5" fill="#9fc0ea"/><rect x="19" y="13.5" width="8" height="5" rx="1.5" fill="#9fc0ea"/><rect x="19" y="21" width="8" height="5" rx="1.5" fill="#f2b56b"/><path d="M14 16h2.5M16.5 8.5V23.5M16.5 8.5H19M16.5 16H19M16.5 23.5H19" stroke="#fff" stroke-width="1.4" fill="none"/></svg>';
+  const KIND_LABEL = { chief: '主管角度', staff: '承辦人角度' };
+  const CHIEF_TITLE = /科長|主管|課長|處長|主任|組長|股長|隊長|局長|經理|主秘|秘書長/;
   const PERSON_COLORS = ['#1f77b4', '#d62728', '#2ca02c', '#ff7f0e', '#9467bd', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#7f7f7f', '#3949ab', '#00897b'];
   const STATUS = {
     eval: { icon: '💭', label: '評估中' },
@@ -887,6 +1039,7 @@ window.DB_TEMPLATES = (function () {
       });
     };
     build(T.chief, p.rootId, 1);
+    p.settings.dir = 'both';
     return p;
   }
 
@@ -903,12 +1056,13 @@ window.DB_TEMPLATES = (function () {
   }
   function migrate(p) {
     p.settings = Object.assign({ dir: 'right', simple: false, view: 'biz' }, p.settings || {});
-    if (p.settings.dir !== 'down') p.settings.dir = 'right';
+    if (!['right', 'down', 'both'].includes(p.settings.dir)) p.settings.dir = 'right';
+    if (!p.updated) p.updated = p.created || Date.now();
     p.people = p.people || []; p.sources = p.sources || []; p.volunteers = p.volunteers || 0;
     Object.values(p.nodes).forEach((n) => { const b = blankNode(n.parent); for (const k in b) if (n[k] === undefined) n[k] = b[k]; });
   }
   function save() {
-    if (P) store.currentId = P.id;
+    if (P) { store.currentId = P.id; P.updated = Date.now(); }
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(store));
       $('#saved').textContent = '已儲存 ' + hm(new Date());
@@ -953,6 +1107,7 @@ window.DB_TEMPLATES = (function () {
     if (ui.sel && !P.nodes[ui.sel]) ui.sel = null;
   }
   function switchProject(id) {
+    hideHome();
     P = store.projects.find((x) => x.id === id); ui.sel = null; ui.hl = null; ui.undo = []; ui.redo = []; ui.lastCo = null;
     save(); render(); fitIfLarge();
   }
@@ -1055,7 +1210,7 @@ window.DB_TEMPLATES = (function () {
       const n = p.nodes[id], i = info[id];
       const isRoot = id === p.rootId;
       let bg = '#eef1f5';
-      if (!isRoot && i.cat) bg = mix(catColor(p, i.cat), Math.min(0.93, 0.62 + 0.09 * (i.depth - 1)));
+      if (!isRoot && i.cat) bg = mix(catColor(p, i.cat), Math.min(0.94, 0.74 + 0.07 * (i.depth - 1)));
       const ppl = i.people.map((pid) => person(pid)).filter(Boolean);
       const alerts = [];
       if (n.collapsed && n.children.length) {
@@ -1098,9 +1253,9 @@ window.DB_TEMPLATES = (function () {
     const st = stats(p, info);
     const t = { root: 'v:root', models: {}, kids: {} };
     const groups = [
-      ['科長', p.people.filter((x) => /科長/.test(x.title))],
-      ['承辦人員', p.people.filter((x) => !/科長/.test(x.title) && x.status === '正式')],
-      ['約僱／臨時人員', p.people.filter((x) => !/科長/.test(x.title) && x.status !== '正式')],
+      ['主管', p.people.filter((x) => CHIEF_TITLE.test(x.title))],
+      ['承辦人員', p.people.filter((x) => !CHIEF_TITLE.test(x.title) && x.status === '正式')],
+      ['約僱／臨時人員', p.people.filter((x) => !CHIEF_TITLE.test(x.title) && x.status !== '正式')],
     ];
     const total = p.people.length + num(p.volunteers);
     vNode(t, 'v:root', null, { name: `人力面　共 ${total} 人`, icon: '👥', cost: st.total, root: true, desc: num(p.volunteers) ? `含解說志工 ${p.volunteers} 人` : '' });
@@ -1181,24 +1336,44 @@ window.DB_TEMPLATES = (function () {
   }
 
   // ================= 排版 =================
-  // 心智圖排版：向右展開（總目標在左）或往下展開（總目標在上）
+  // 心智圖排版：向右展開（總目標在左）、往下展開（總目標在上）、左右展開（總目標在中間，分支平均分到左右兩側）
   function layout(t, dir) {
     const G = dir === 'down' ? GAP_D : GAP_R;
     const slot = (dir === 'down' ? NODE_W : NODE_H) + G.breadth;
     const step = (dir === 'down' ? NODE_H : NODE_W) + G.depth;
     const pos = {}, edges = [];
-    let n = 0, maxD = 0;
-    const place = (id, d) => {
-      maxD = Math.max(maxD, d);
+    let n = 0;
+    const place = (id, d, sign) => {
       const ks = t.kids[id];
       let c;
       if (!ks.length) c = (n++) * slot;
-      else { const cs = ks.map((k) => { edges.push([id, k]); return place(k, d + 1); }); c = (cs[0] + cs[cs.length - 1]) / 2; }
-      pos[id] = dir === 'down' ? { x: c, y: d * step } : { x: d * step, y: c };
+      else { const cs = ks.map((k) => { edges.push([id, k]); return place(k, d + 1, sign); }); c = (cs[0] + cs[cs.length - 1]) / 2; }
+      pos[id] = dir === 'down' ? { x: c, y: d * step } : { x: sign * d * step, y: c };
       Object.assign(pos[id], { w: NODE_W, h: NODE_H, d });
       return c;
     };
-    place(t.root, 0);
+    const rootKids = t.kids[t.root];
+    if (dir === 'both' && rootKids.length > 1) {
+      // 依葉節點數把第一層分支平均分到右、左兩側（右側在前，順時針閱讀）
+      const leaves = (id) => (t.kids[id].length ? t.kids[id].reduce((a, k) => a + leaves(k), 0) : 1);
+      const cnt = rootKids.map(leaves), total = cnt.reduce((a, b) => a + b, 0);
+      const right = [], left = [];
+      let acc = 0;
+      rootKids.forEach((k, i) => { if (right.length && acc + cnt[i] / 2 > total / 2) left.push(k); else { right.push(k); acc += cnt[i]; } });
+      if (!left.length) left.push(right.pop());
+      const side = (list, sign) => {
+        n = 0;
+        const cs = list.map((k) => { edges.push([t.root, k]); return place(k, 1, sign); });
+        const mid = (cs[0] + cs[cs.length - 1]) / 2;
+        const shiftY = -mid; // 讓這一側的中心對齊總目標
+        const mark = (id) => { pos[id].y += shiftY; t.kids[id].forEach(mark); };
+        list.forEach(mark);
+      };
+      side(right, 1); side(left, -1);
+      pos[t.root] = { x: 0, y: 0, w: NODE_W, h: NODE_H, d: 0 };
+    } else {
+      place(t.root, 0, 1);
+    }
     // 使用者拖移過的位置：位移會帶著整個子樹
     if (t.off) {
       const shift = (id, dx, dy) => {
@@ -1213,10 +1388,12 @@ window.DB_TEMPLATES = (function () {
     Object.values(pos).forEach((r) => { r.x -= minX; r.y -= minY; });
     return { pos, edges, w: maxX - minX, h: maxY - minY, ox: minX, oy: minY };
   }
-  // 連線：母節點 → 子節點的貝茲曲線控制點
+  // 連線：母節點 → 子節點的貝茲曲線控制點（子節點在左邊時從左側連出）
   function edgePts(a, b, dir) {
     if (dir === 'down') { const x1 = a.x + a.w / 2, y1 = a.y + a.h, x2 = b.x + b.w / 2, y2 = b.y, m = (y1 + y2) / 2; return [x1, y1, x1, m, x2, m, x2, y2]; }
-    const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, m = (x1 + x2) / 2; return [x1, y1, m, y1, m, y2, x2, y2];
+    const toLeft = b.x + b.w / 2 < a.x + a.w / 2;
+    const x1 = toLeft ? a.x : a.x + a.w, y1 = a.y + a.h / 2, x2 = toLeft ? b.x + b.w : b.x, y2 = b.y + b.h / 2, m = (x1 + x2) / 2;
+    return [x1, y1, m, y1, m, y2, x2, y2];
   }
   const edgeColor = (m) => (P.settings.simple ? '#9aa3ad' : m.line || m.bar || '#b6bec8');
   const isDim = (m) => !!ui.hl && !m.root && !(m.personId ? m.personId === ui.hl : (m.people || []).some((x) => x.id === ui.hl));
@@ -1281,7 +1458,9 @@ window.DB_TEMPLATES = (function () {
     if (isTime) renderTime(info);
     else {
       const L = layout(t, P.settings.dir);
-      cur = { t, L };
+      const key = P.id + ':' + v + ':' + P.settings.dir;
+      const prev = cur && cur.key === key ? cur.L : null;
+      cur = { t, L, key };
       const paths = L.edges.map(([a, b]) => {
         const q = edgePts(L.pos[a], L.pos[b], P.settings.dir);
         const m = t.models[b];
@@ -1293,12 +1472,17 @@ window.DB_TEMPLATES = (function () {
       tree.innerHTML = html.join('');
       tree.style.width = L.w + 'px'; tree.style.height = L.h + 'px';
       applyScale();
+      // 圖的左上角原點改變時（例如拖到最左邊、左右展開新增節點），捲動補償讓畫面不跳動
+      if (prev && (prev.ox !== L.ox || prev.oy !== L.oy)) {
+        const b = $('#board');
+        b.scrollLeft += (prev.ox - L.ox) * ui.scale; b.scrollTop += (prev.oy - L.oy) * ui.scale;
+      }
     }
     renderStats(info);
     $('#actbar').hidden = !(ui.sel && v === 'biz' && P.nodes[ui.sel]);
     if (!$('#actbar').hidden) {
       const n = P.nodes[ui.sel];
-      $('#actbar [data-act=fold]').textContent = n.collapsed ? '▸ 展開' : '▾ 摺疊';
+      $('#actbar [data-act=fold] .lbl').textContent = n.collapsed ? '展開' : '摺疊';
       $('#actbar [data-act=fold]').disabled = !n.children.length;
       $('#actbar [data-act=del]').disabled = n.id === P.rootId;
     }
@@ -1306,12 +1490,17 @@ window.DB_TEMPLATES = (function () {
     $('#statsBtn').classList.toggle('on', ui.statsOpen);
     checkBanner();
   }
+  // 畫布像白板一樣四周留有大片空白（約半個畫面），節點拖到任何邊緣外都放得下
   function applyScale() {
     if (!cur) return;
-    const s = ui.scale;
-    $('#tree').style.transform = `scale(${s})`;
-    $('#stage').style.width = cur.L.w * s + 'px';
-    $('#stage').style.height = cur.L.h * s + 'px';
+    const s = ui.scale, b = $('#board');
+    ui.padX = Math.max(MARGIN, Math.round(b.clientWidth * 0.45));
+    ui.padY = Math.max(MARGIN, Math.round(b.clientHeight * 0.45));
+    const tree = $('#tree');
+    tree.style.transform = `scale(${s})`;
+    tree.style.left = ui.padX + 'px'; tree.style.top = ui.padY + 'px';
+    $('#stage').style.width = cur.L.w * s + ui.padX * 2 + 'px';
+    $('#stage').style.height = cur.L.h * s + ui.padY * 2 + 'px';
     $('#zoomPct').textContent = Math.round(s * 100) + '%';
   }
   function setScale(s, cx, cy) {
@@ -1320,27 +1509,36 @@ window.DB_TEMPLATES = (function () {
     s = Math.max(0.25, Math.min(2.5, s));
     const rect = b.getBoundingClientRect();
     if (cx == null) { cx = rect.width / 2; cy = rect.height / 2; }
-    const ox = (b.scrollLeft + cx - 24) / old, oy = (b.scrollTop + cy - 24) / old;
+    const ox = (b.scrollLeft + cx - ui.padX) / old, oy = (b.scrollTop + cy - ui.padY) / old;
     ui.scale = s; applyScale();
-    b.scrollLeft = ox * s + 24 - cx; b.scrollTop = oy * s + 24 - cy;
+    b.scrollLeft = ox * s + ui.padX - cx; b.scrollTop = oy * s + ui.padY - cy;
   }
+  // 把圖上某一點（圖座標）放到畫面中央
+  function centerOn(x, y) {
+    const b = $('#board'), s = ui.scale;
+    b.scrollLeft = x * s + ui.padX - b.clientWidth / 2;
+    b.scrollTop = y * s + ui.padY - b.clientHeight / 2;
+  }
+  const centerRoot = () => { const r = cur.L.pos[cur.t.root]; centerOn(r.x + r.w / 2, r.y + r.h / 2); };
+  const centerAll = () => centerOn(cur.L.w / 2, cur.L.h / 2);
   function fit() {
     if (!cur) return;
     const b = $('#board');
-    const s = Math.min((b.clientWidth - 48) / cur.L.w, (b.clientHeight - 48) / cur.L.h, 1.2);
-    ui.scale = Math.max(0.25, s); applyScale(); b.scrollLeft = 0; b.scrollTop = 0;
+    const s = Math.min((b.clientWidth - MARGIN * 2) / cur.L.w, (b.clientHeight - MARGIN * 2) / cur.L.h, 1.2);
+    ui.scale = Math.max(0.25, s); applyScale(); centerAll();
   }
-  // 開啟時：放得下就 100%，放不下就縮到還看得清楚的大小（最小 60%），其餘用捲動
+  // 開啟時：放得下就 100% 置中；放不下就縮到還看得清楚的大小（最小 60%），以總目標為中心
   function fitIfLarge() {
     if (!cur) return;
     const b = $('#board');
-    const s = Math.min(1, (b.clientWidth - 48) / cur.L.w, (b.clientHeight - 48) / cur.L.h);
-    ui.scale = Math.max(0.6, s); applyScale(); b.scrollLeft = 0; b.scrollTop = 0;
+    const s = Math.min(1, (b.clientWidth - MARGIN * 2) / cur.L.w, (b.clientHeight - MARGIN * 2) / cur.L.h);
+    ui.scale = Math.max(0.6, s); applyScale();
+    if (s < 0.6) centerRoot(); else centerAll();
   }
   function scrollIntoView(id) {
     if (!cur || !cur.L.pos[id]) return;
     const r = cur.L.pos[id], b = $('#board'), s = ui.scale;
-    const x = r.x * s + 24, y = r.y * s + 24, w = r.w * s, h = r.h * s;
+    const x = r.x * s + ui.padX, y = r.y * s + ui.padY, w = r.w * s, h = r.h * s;
     if (x < b.scrollLeft) b.scrollLeft = x - 20;
     else if (x + Math.min(w, b.clientWidth) > b.scrollLeft + b.clientWidth) b.scrollLeft = x + Math.min(w, b.clientWidth) - b.clientWidth + 20;
     if (y < b.scrollTop) b.scrollTop = y - 20;
@@ -1680,47 +1878,75 @@ window.DB_TEMPLATES = (function () {
     if (window.innerWidth > 700) { nameInp.focus(); nameInp.select(); }
   }
 
-  // ---------- 專案 ----------
-  function openProjects() {
-    const body = document.createElement('div');
-    const draw = () => {
-      body.innerHTML = `<div class="plist">${store.projects.map((p) => {
-        const nodes = Object.keys(p.nodes).length;
-        return `<div class="pitem ${p.id === P.id ? 'cur' : ''}"><div class="pn"><b>${p.kind === 'staff' ? '👤' : '🏢'} ${esc(p.name)}</b><span class="muted" style="font-size:12px">${p.kind === 'staff' ? '承辦人角度' : '科長角度'}・${nodes} 塊積木</span></div>
-        ${p.id === P.id ? '<span class="muted" style="font-size:12px">使用中</span>' : `<button class="btn sm pri" data-open="${p.id}">開啟</button>`}
-        <button class="btn sm" data-ren="${p.id}">改名</button><button class="btn sm" data-dup="${p.id}">複製</button><button class="btn sm dng" data-del="${p.id}">刪除</button></div>`;
-      }).join('')}</div>
-      <div class="menu-sec">新增專案</div>
-      <button class="choice" data-new="chief"><b>🏢 科長角度：科的業務總覽（引導建立）</b><span>一個科一張圖，看分工與預算。填科名、人員、業務類別與工作項目，只建立你填的內容。</span></button>
-      <button class="choice" data-new="staff"><b>👤 承辦人角度：我的工作清單（引導建立）</b><span>一個人一張圖，顧期限與執行率。回答幾個問題，只建立你自己負責的工作。</span></button>
-      <button class="choice" data-new="blank"><b>⬜ 空白專案</b><span>從一塊總目標積木開始自己拆。</span></button>
-      <button class="choice" data-new="sample"><b>📖 看範例：遊憩科業務總覽</b><span>完整的範例圖（承辦人A～F 為代號），想先看看完整樣子時用。</span></button>`;
-      $$('[data-open]', body).forEach((b) => (b.onclick = () => { closeModal(); switchProject(b.dataset.open); }));
-      $$('[data-ren]', body).forEach((b) => (b.onclick = () => {
-        const p = store.projects.find((x) => x.id === b.dataset.ren);
-        promptBox('專案改名', '專案名稱', p.name, (v) => {
-          const r = p.nodes[p.rootId]; if (!r.name || r.name === p.name) r.name = v;
-          p.name = v; save(); render(); openProjects();
-        });
-      }));
-      $$('[data-dup]', body).forEach((b) => (b.onclick = () => {
-        const p = clone(store.projects.find((x) => x.id === b.dataset.dup)); p.id = uid(); p.name += '（複本）';
-        store.projects.push(p); save(); draw();
-      }));
-      $$('[data-del]', body).forEach((b) => (b.onclick = () => {
-        const p = store.projects.find((x) => x.id === b.dataset.del);
-        if (store.projects.length === 1) return toast('至少要保留一個專案');
-        confirmBox(`確定刪除專案「${p.name}」？（刪除前會自動保留一份快照，可從歷史版本還原）`, () => {
-          snapshot('刪除專案「' + p.name + '」前');
-          store.projects = store.projects.filter((x) => x !== p);
-          if (P === p) { P = store.projects[0]; ui.undo = []; ui.redo = []; ui.sel = null; }
-          save(); render(); openProjects();
-        }, '刪除', true);
-      }));
-      $$('[data-new]', body).forEach((b) => (b.onclick = () => ({ staff: staffWizard, chief: chiefWizard }[b.dataset.new] || (() => newProjectFlow(b.dataset.new)))()));
-    };
-    draw();
-    openModal('專案', body, null, true);
+  // ---------- 首頁 ----------
+  function showHome() {
+    ui.home = true;
+    document.body.classList.add('at-home');
+    $('#home').hidden = false;
+    renderHome();
+  }
+  function hideHome() {
+    ui.home = false;
+    document.body.classList.remove('at-home');
+    $('#home').hidden = true;
+    layoutTop();
+  }
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts), now = new Date();
+    if (ymd(d) === ymd(now)) return '今天 ' + hm(d);
+    return `${d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '/'}${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`;
+  }
+  function renderHome() {
+    const list = store.projects.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    $('#homeCount').textContent = list.length ? `${list.length} 個` : '';
+    $('#homeList').innerHTML = list.length ? list.map((p) => {
+      const info = compute(p);
+      const nodes = Object.keys(p.nodes).length - 1;
+      let late = 0;
+      Object.values(p.nodes).forEach((n) => { if (info[n.id].overdue) late++; });
+      return `<div class="pcard ${P && p.id === P.id ? 'cur' : ''}">
+        <button class="pmain" data-open="${p.id}"><span class="ptag ${p.kind === 'staff' ? 'staff' : ''}">${KIND_LABEL[p.kind] || '主管角度'}</span>
+          <span class="pname">${esc(p.name)}</span>
+          <span class="pstats"><div><b>${nodes}</b>工作項目</div><div><b>${p.people.length}</b>人員</div><div><b>${money(info[p.rootId].cost)}</b>經費（元）</div></span>
+          ${late ? `<span class="hint" style="color:var(--danger);display:block;margin-top:8px">⚠ ${late} 項已逾期</span>` : ''}</button>
+        <div class="pfoot"><span>最後編輯 ${fmtTime(p.updated)}</span><span class="spacer"></span>
+          <button data-ren="${p.id}" title="改名">${icon('edit')}</button><button data-dup="${p.id}" title="複製">${icon('copy')}</button>
+          <button data-bk="${p.id}" title="下載備份">${icon('download')}</button><button class="dng" data-del="${p.id}" title="刪除">${icon('trash')}</button></div></div>`;
+    }).join('') : '<div class="empty" style="grid-column:1/-1;background:#fff;border:1px dashed var(--line);border-radius:12px">還沒有專案。從下方選一種方式開始吧。</div>';
+    const days = Math.floor((Date.now() - (store.lastBackup || store.created || Date.now())) / 86400000);
+    $('#homeNotice').innerHTML = list.length && days >= 7
+      ? `<div class="home-note warn" style="margin-top:20px">${icon('alert')}<div>已經 ${days} 天沒有匯出備份。資料只存在這個瀏覽器，建議現在備份一份。　<button class="btn sm pri" id="homeBk2">立即備份全部專案</button></div></div>` : '';
+    if ($('#homeBk2')) $('#homeBk2').onclick = () => { backup(true); renderHome(); };
+    const byId = (id) => store.projects.find((x) => x.id === id);
+    $$('#homeList [data-open]').forEach((b) => (b.onclick = () => switchProject(b.dataset.open)));
+    $$('#homeList [data-ren]').forEach((b) => (b.onclick = () => {
+      const p = byId(b.dataset.ren);
+      promptBox('專案改名', '專案名稱', p.name, (v) => { renameProject(p, v); renderHome(); });
+    }));
+    $$('#homeList [data-dup]').forEach((b) => (b.onclick = () => {
+      const p = clone(byId(b.dataset.dup)); p.id = uid(); p.name += '（複本）'; p.updated = Date.now();
+      store.projects.push(p); save(); renderHome(); toast('已複製');
+    }));
+    $$('#homeList [data-bk]').forEach((b) => (b.onclick = () => backupProject(byId(b.dataset.bk))));
+    $$('#homeList [data-del]').forEach((b) => (b.onclick = () => {
+      const p = byId(b.dataset.del);
+      confirmBox(`確定刪除專案「${p.name}」？刪除前會自動保留一份快照，可從「歷史版本」還原。`, () => {
+        snapshot('刪除專案「' + p.name + '」前');
+        store.projects = store.projects.filter((x) => x !== p);
+        if (P === p) { P = store.projects[0] || null; ui.undo = []; ui.redo = []; ui.sel = null; }
+        save(); closeModal(); renderHome();
+      }, '刪除', true);
+    }));
+  }
+  function renameProject(p, v) {
+    const r = p.nodes[p.rootId]; if (!r.name || r.name === p.name) r.name = v;
+    p.name = v; save(); if (p === P && !ui.home) render();
+  }
+  function startNew(kind) {
+    if (kind === 'chief') return chiefWizard();
+    if (kind === 'staff') return staffWizard();
+    newProjectFlow(kind);
   }
   function newProjectFlow(kind) {
     const def = kind === 'sample' ? '遊憩科（範例）' : '新專案';
@@ -1728,7 +1954,7 @@ window.DB_TEMPLATES = (function () {
       const p = kind === 'blank' ? newProject(name, 'chief') : fromTemplate('chief', name);
       if (kind === 'blank') addPerson(p, { name: '我' });
       store.projects.push(p); switchProject(p.id);
-      if (kind !== 'blank') toast('已從範本建立。範本裡的承辦人A～F 是代號，請到「承辦人名單」換成真實姓名。', 5000);
+      if (kind !== 'blank') toast('已開啟範例。範例裡的承辦人A～F 是代號，可到「功能 → 承辦人名單」換成真實姓名。', 5000);
     });
   }
 
@@ -1817,17 +2043,16 @@ window.DB_TEMPLATES = (function () {
         <li>資料存在這個瀏覽器，記得偶爾「☰ 功能 → 備份」</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
     };
     draw();
-    openModal('建立我的工作清單', body, foot, true);
-    closeModal.after = () => { if (!P) welcome(); };
+    openModal('承辦人角度：建立我的工作清單', body, foot, true);
   }
 
 
-  // ---------- 科長引導建立 ----------
+  // ---------- 主管引導建立 ----------
   // 四步驟：單位 → 人員 → 業務類別 → 工作項目與主辦人；只建立填了的內容
   function chiefWizard() {
     const PRESETS = window.DB_TEMPLATES.chief.filter((c) => !/未來/.test(c.name)).map((c) => ({ name: c.name, icon: c.icon }));
     const blankP = () => ({ name: '', status: '正式' });
-    const st = { step: 1, unit: '', chief: '', people: [blankP(), blankP(), blankP()], vol: '', cats: [], items: {}, future: true };
+    const st = { step: 1, unit: '', chief: '', chiefTitle: '', people: [blankP(), blankP(), blankP()], vol: '', cats: [], items: {}, future: true };
     const body = document.createElement('div');
     const foot = document.createElement('div');
     foot.style.cssText = 'display:flex;gap:8px;width:100%;align-items:center';
@@ -1836,11 +2061,12 @@ window.DB_TEMPLATES = (function () {
     const draw = () => {
       const head = `<div class="wiz-steps">${steps.map((t, k) => `<span class="${k + 1 === st.step ? 'on' : k + 1 < st.step ? 'done' : ''}">${k + 1 < st.step ? '✓' : k + 1} ${t}</span>`).join('')}</div>`;
       if (st.step === 1) {
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">這張圖的最上層是你的科（單位），用來看全科的分工與預算。</p>
-          <div class="frm"><label class="full">科別／單位名稱 *<input data-w="unit" value="${esc(st.unit)}" placeholder="例如：遊憩科" maxlength="30"></label>
-          <label class="full">科長姓名（選填）<input data-w="chief" value="${esc(st.chief)}" placeholder="例如：陳大文"></label></div>`;
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">這張圖的最上層是你的單位，用來看全體的分工與預算。</p>
+          <div class="frm"><label class="full">單位名稱 *<input data-w="unit" value="${esc(st.unit)}" placeholder="例如：遊憩科、企劃組" maxlength="30"></label>
+          <label class="full">主管姓名（選填）<input data-w="chief" value="${esc(st.chief)}" placeholder="例如：陳大文"></label>
+          <label class="full">主管職稱（選填）<input data-w="chiefTitle" value="${esc(st.chiefTitle)}" placeholder="例如：科長、組長、主任"></label></div>`;
       } else if (st.step === 2) {
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">科裡有哪些承辦人？先填姓名就好，職稱、顏色之後可在「承辦人名單」補。名單順序就是快捷鍵 1～9。</p>
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">單位裡有哪些承辦人？先填姓名就好，職稱、顏色之後可在「承辦人名單」補。名單順序就是快捷鍵 1～9。</p>
           ${st.people.map((x, k) => `<div class="list-row"><span class="kbd">${k + 1}</span><input class="inp" data-pn="${k}" value="${esc(x.name)}" placeholder="姓名">
             <select class="inp" data-ps="${k}" style="max-width:90px">${PERSON_STATUS.map((v) => `<option ${x.status === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
             <button class="btn sm dng" data-px="${k}" title="移除">✕</button></div>`).join('')}
@@ -1848,7 +2074,7 @@ window.DB_TEMPLATES = (function () {
           <div class="frm" style="margin-top:12px"><label class="full">解說志工等不承辦案件的人力（人數，選填）<input data-w="vol" inputmode="numeric" value="${esc(st.vol)}" placeholder="0"></label></div>`;
       } else if (st.step === 3) {
         const all = PRESETS.concat(st.cats.filter((c) => !PRESETS.some((x) => x.name === c.name)));
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">科裡有哪幾類業務？點選即可，可以多選，之後也能再加。</p>
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">單位裡有哪幾類業務？點選即可，可以多選，之後也能再加。</p>
           <div class="chips">${all.map((c) => `<button class="chip ${st.cats.some((x) => x.name === c.name) ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon || '')} ${esc(c.name)}</button>`).join('')}</div>
           <div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="wizCustom" placeholder="其他類別，輸入後按「加入」"><button class="btn" id="wizAdd">加入</button></div>
           <div class="menu-sec">另外幫你準備</div>
@@ -1862,7 +2088,7 @@ window.DB_TEMPLATES = (function () {
               <select class="inp" data-ip="${esc(c.name)}|${k}" style="max-width:130px"><option value="">主辦：未指派</option>${ppl.map((x) => `<option value="${x.k}" ${String(it.pi) === String(x.k) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
               <button class="btn sm dng" data-ix="${esc(c.name)}|${k}">✕</button></div>`).join('')}
             <button class="btn sm" data-ia="${esc(c.name)}" style="margin-top:6px">＋ 新增項目</button></div></div>`).join('')}`
-          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立只有科名的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
+          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立只有單位名稱的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
       }
       foot.innerHTML = `${st.step > 1 ? '<button class="btn" data-nav="-1">← 上一步</button>' : ''}<span class="spacer"></span>
         ${st.step < 4 ? '<button class="btn pri" data-nav="1">下一步 →</button>' : '<button class="btn pri" data-nav="done">完成，開始使用</button>'}`;
@@ -1910,13 +2136,14 @@ window.DB_TEMPLATES = (function () {
     const go = (d) => {
       if (d === 'done') return finish();
       d = +d;
-      if (d > 0 && st.step === 1 && !st.unit.trim()) { toast('請先填科別／單位名稱'); return; }
+      if (d > 0 && st.step === 1 && !st.unit.trim()) { toast('請先填單位名稱'); return; }
       st.step = Math.max(1, Math.min(4, st.step + d)); draw();
     };
     const finish = () => {
       const unit = st.unit.trim();
       const p = newProject(unit, 'chief');
-      if (st.chief.trim()) addPerson(p, { name: st.chief.trim(), title: '科長', status: '正式' });
+      p.settings.dir = 'both';
+      if (st.chief.trim()) addPerson(p, { name: st.chief.trim(), title: st.chiefTitle.trim() || '主管', status: '正式' });
       const idOf = {};
       staff().forEach((x) => { idOf[x.k] = addPerson(p, { name: x.name.trim(), status: x.status }).id; });
       p.volunteers = num(st.vol);
@@ -1939,15 +2166,14 @@ window.DB_TEMPLATES = (function () {
         <li>「☰ 功能 → 匯出個人專案」可以把某人的工作轉給他當起始圖</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
     };
     draw();
-    openModal('建立科的業務總覽', body, foot, true);
-    closeModal.after = () => { if (!P) welcome(); };
+    openModal('主管角度：建立單位業務總覽', body, foot, true);
   }
 
   // ---------- 承辦人名單 ----------
   function openPeople() {
     const body = document.createElement('div');
     const draw = () => {
-      body.innerHTML = `<p class="hint" style="margin-top:0">所有積木共用這份名單，改一次全部更新。名單順序就是快捷鍵 1～9 的順序。職稱含「科長」者在人力面歸入科長。</p>
+      body.innerHTML = `<p class="hint" style="margin-top:0">所有積木共用這份名單，改一次全部更新。名單順序就是快捷鍵 1～9 的順序。職稱含「科長、主管、組長、主任」等者在人力面歸入主管。</p>
       ${P.people.map((x, k) => `<div class="list-row" data-k="${k}">
         <span class="kbd">${k < 9 ? k + 1 : ''}</span>
         <input type="color" data-pf="color" value="${x.color}">
@@ -1997,41 +2223,46 @@ window.DB_TEMPLATES = (function () {
 
   // ---------- 功能選單 ----------
   function openMenu() {
+    const it = (m, ic, t, d) => `<button data-m="${m}">${icon(ic)}<span><b>${t}</b><span>${d}</span></span></button>`;
     const body = `
       <div class="menu-sec">名單</div><div class="menu-grid">
-        <button data-m="people">👤 承辦人名單</button><button data-m="sources">🏦 經費來源名單</button></div>
+        ${it('people', 'users', '承辦人名單', '姓名、顏色、職稱、身分')}${it('sources', 'coins', '經費來源名單', '施政預算、補助款等')}</div>
       <div class="menu-sec">匯出</div><div class="menu-grid">
-        <button data-m="png">🖼️ 圖片（PNG）</button><button data-m="pdf">📄 PDF</button><button data-m="xlsx">📊 Excel 分工表</button><button data-m="personal">📤 匯出個人專案</button></div>
+        ${it('png', 'image', '圖片（PNG）', '放進簡報或 LINE')}${it('pdf', 'pdf', 'PDF', 'A4／A3 橫式，自動分頁')}
+        ${it('xlsx', 'table', 'Excel 分工表', '含承辦人統計、預算面')}${it('personal', 'share', '匯出個人專案', '轉給承辦人當起始圖')}</div>
       <div class="menu-sec">備份與還原</div><div class="menu-grid">
-        <button data-m="bk1">💾 備份本專案（JSON）</button><button data-m="bkall">💾 備份全部專案</button><button data-m="import">📥 匯入 JSON</button><button data-m="history">🕘 歷史版本</button></div>
-      <div class="menu-sec">其他</div><div class="menu-grid">
-        <button data-m="relayout">↺ 全部恢復自動排列</button><button data-m="undo">↶ 復原</button><button data-m="redo">↷ 重做</button><button data-m="help">❓ 使用說明與快捷鍵</button></div>
-      <p class="hint" style="margin-top:14px">資料只存在這台裝置的瀏覽器裡（不會上傳）。換電腦或手機時，用「備份」匯出 JSON，再到另一台「匯入」。<br>請勿把備份檔上傳到公開的 GitHub，避免承辦人與經費資料外流。</p>`;
+        ${it('bk1', 'save', '備份本專案', '下載 JSON 檔')}${it('bkall', 'save', '備份全部專案', '換電腦或手機時使用')}
+        ${it('import', 'upload', '匯入備份', '覆蓋或另存新專案')}${it('history', 'history', '歷史版本', '自動快照，可預覽還原')}</div>
+      <div class="menu-sec">版面</div><div class="menu-grid">
+        ${it('relayout', 'layout', '全部恢復自動排列', '清除手動拖移的位置')}${it('help', 'help', '使用說明', '快捷鍵與操作方式')}
+        ${it('home', 'home', '回首頁', '切換或新增專案')}</div>
+      <p class="hint" style="margin-top:16px">資料只存在這台裝置的瀏覽器裡，不會上傳。備份檔請勿上傳到公開的 GitHub，避免承辦人與經費資料外流。</p>`;
     openModal('功能', body, null, true);
     $$('#modalWrap [data-m]').forEach((b) => (b.onclick = () => {
       const m = b.dataset.m; closeModal();
       ({ people: openPeople, sources: openSources, png: exportPNG, pdf: openPdf, xlsx: exportXLSX, personal: openPersonal,
-        relayout: () => resetOffsets(null), bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, undo, redo, help: openHelp })[m]();
+        relayout: () => resetOffsets(null), bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, help: openHelp, home: showHome })[m]();
     }));
   }
   function openHelp() {
     openModal('使用說明', `
       <p><b>電腦</b></p>
       <ul style="line-height:1.9;padding-left:20px;margin-top:0">
-        <li>單擊選取積木，雙擊開啟編輯面板（全部欄位）</li>
+        <li>單擊選取節點，雙擊開啟編輯面板（全部欄位）；左上角標誌或「首頁」隨時回到首頁</li>
         <li><span class="kbd">Enter</span> 新增同層積木；<span class="kbd">Tab</span> 新增下一層積木（打字中按 Tab 會存檔並再往下一層）</li>
         <li><span class="kbd">F2</span> 直接改名；<span class="kbd">空白鍵</span> 摺疊／展開；<span class="kbd">Delete</span> 刪除（有子項時先詢問）</li>
         <li><span class="kbd">Ctrl+Z</span>／<span class="kbd">Ctrl+Y</span> 復原／重做；方向鍵移動選取</li>
         <li><span class="kbd">1</span>～<span class="kbd">9</span> 把選取的積木指派給承辦人名單第 N 位（再按一次取消）</li>
-        <li>拖拉節點：放到另一塊中間＝變成它的子項；放到前後兩側＝同層調整順序；<b>放到空白處＝自由移動位置</b>（左右上下都可以，底下的節點一起移）。「☰ 功能 → 全部恢復自動排列」可復原</li>
+        <li>拖拉節點：放到另一塊中間＝變成它的子項；放到前後兩側＝同層調整順序；<b>放到空白處＝自由移動位置</b>（左右上下都可以，底下的節點一起移）。「功能 → 全部恢復自動排列」可復原</li>
         <li><b>滑鼠滾輪</b>放大縮小（以游標位置為中心）；按住<b>滾輪</b>或左鍵拖曳空白處可移動畫面；方向鍵在節點間移動</li>
       </ul>
       <p><b>手機</b></p>
       <ul style="line-height:1.9;padding-left:20px;margin-top:0">
-        <li>點一下選取，下方會出現「＋同層／＋下層／編輯／摺疊／刪除」按鈕；點兩下直接編輯</li>
+        <li>點一下選取，下方會出現「同層／下層／編輯／摺疊／刪除」按鈕；點兩下直接編輯</li>
         <li>雙指縮放畫面；長按積木約半秒後可拖拉移動</li>
         <li>可用瀏覽器「加入主畫面」，像 App 一樣開啟，離線也能用</li>
       </ul>
+      <p><b>展開方向</b>：上方可切換「左右展開」（總目標在中間，分支分到兩側，適合看全貌）、「向右展開」、「往下展開」。</p>
       <p><b>經費規則</b>：末端積木自己填經費，母積木自動加總。母積木填「核定預算」後，子項加總超過會變紅並顯示超支；不足時最右邊出現虛線「未分配」積木。評估中的工作不計入統計。</p>
       <p><b>備份</b>：每次修改自動存到瀏覽器；每天第一次開啟、匯入及大量刪除前自動保留快照（最近 10 份）。超過 7 天沒匯出備份會提醒。</p>`, null, true);
   }
@@ -2243,6 +2474,11 @@ window.DB_TEMPLATES = (function () {
   }
 
   // ================= 備份與匯入 =================
+  function backupProject(p) {
+    const data = { app: 'dutyblocks', version: 1, type: 'project', exported: new Date().toISOString(), projects: [p] };
+    download(`${safeName(p.name)}_${todayStr()}.json`, new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    toast('已下載備份檔');
+  }
   function backup(all) {
     const projects = all ? store.projects : [P];
     const data = { app: 'dutyblocks', version: 1, type: all ? 'all' : 'project', exported: new Date().toISOString(), projects };
@@ -2280,7 +2516,7 @@ window.DB_TEMPLATES = (function () {
     const single = projects.length === 1;
     openModal('確認匯入', `<div class="plist">${summary}</div>
       <p class="hint">「另存成新專案」不會動到現有資料。「覆蓋」會${single ? '用檔案內容取代目前開啟的專案「' + esc(P ? P.name : '') + '」' : '用檔案取代全部專案'}，覆蓋前自動保留快照。</p>`,
-    `<button class="btn" data-c="no">取消</button>${P ? '<button class="btn dng" data-c="over">覆蓋</button>' : ''}<button class="btn pri" data-c="new">另存成新專案</button>`);
+    `<button class="btn" data-c="no">取消</button>${P && (!single || !ui.home) ? '<button class="btn dng" data-c="over">覆蓋</button>' : ''}<button class="btn pri" data-c="new">另存成新專案</button>`);
     $('#modalWrap [data-c=no]').onclick = closeModal;
     $('#modalWrap [data-c=new]').onclick = () => {
       snapshot('匯入前');
@@ -2556,6 +2792,7 @@ window.DB_TEMPLATES = (function () {
   }
   function onKey(e) {
     if (!$('#modalWrap').hidden) { if (e.key === 'Escape') closeModal(); return; }
+    if (ui.home || !P) return;
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -2578,11 +2815,18 @@ window.DB_TEMPLATES = (function () {
   }
 
   function setupUI() {
-    $('#projBtn').onclick = openProjects;
+    $$('[data-ic]').forEach((el) => { if (el.classList.contains('nic')) el.innerHTML = icon(el.dataset.ic); else el.outerHTML = icon(el.dataset.ic); });
+    $$('[data-logo]').forEach((el) => { el.outerHTML = LOGO; });
+    $$('[data-go-home]').forEach((b) => (b.onclick = showHome));
+    $$('#home [data-new]').forEach((b) => (b.onclick = () => startNew(b.dataset.new)));
+    $('#homeImport').onclick = pickImport;
+    $('#homeBackup').onclick = () => { if (!store.projects.length) return toast('還沒有專案可以備份'); backup(true); renderHome(); };
+    $('#homeHelp').onclick = openHelp;
+    $('#projBtn').onclick = () => promptBox('專案改名', '專案名稱', P.name, (v) => renameProject(P, v));
     $('#menuBtn').onclick = openMenu;
     $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
     $('#statsBtn').onclick = () => { ui.statsOpen = !ui.statsOpen; render(); };
-    $$('#viewSeg button').forEach((b) => (b.onclick = () => { P.settings.view = b.dataset.view; save(); render(); }));
+    $$('#viewSeg button').forEach((b) => (b.onclick = () => { P.settings.view = b.dataset.view; save(); render(); if (b.dataset.view !== 'time') fitIfLarge(); }));
     $$('#dirSeg button').forEach((b) => (b.onclick = () => { P.settings.dir = b.dataset.dir; save(); render(); fitIfLarge(); }));
     $('#simpleChk').onchange = (e) => { P.settings.simple = e.target.checked; save(); render(); };
     $('#zIn').onclick = () => setScale(ui.scale * 1.2);
@@ -2607,40 +2851,16 @@ window.DB_TEMPLATES = (function () {
     });
     $('#timeView').addEventListener('click', (e) => { const it = e.target.closest('[data-nid]'); if (it) openEditor(it.dataset.nid); });
     document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', layoutTop);
+    window.addEventListener('resize', () => { layoutTop(); if (!ui.home && P && P.settings.view !== 'time') applyScale(); });
     if (window.ResizeObserver) new ResizeObserver(layoutTop).observe($('#top'));
     setupBoard();
   }
-  function welcome() {
-    openModal('歡迎使用承辦積木', `<p style="margin-top:0;line-height:1.6">把業務一層層拆成積木，每塊標上承辦人和經費，經費自動往上加總，分工是否公平隨時看得到。資料只存在這台裝置的瀏覽器。</p>
-      <button class="choice" data-new="chief"><b>🏢 科長角度：科的業務總覽</b><span>一個科一張圖，看分工與預算。跟著 4 個步驟填，只建立你填的內容。</span></button>
-      <button class="choice" data-new="staff"><b>👤 承辦人角度：我的工作清單</b><span>一個人一張圖，顧期限與執行率。跟著 3 個步驟填，只建立你自己的工作，不用刪範例。</span></button>
-      <button class="choice" data-new="blank"><b>⬜ 空白專案</b><span>從一塊總目標開始自己拆。</span></button>
-      <button class="choice" data-new="import"><b>📥 匯入備份檔（JSON）</b><span>從其他電腦或手機帶過來的資料。</span></button>
-      <p class="hint" style="text-align:center;margin:4px 0 0">想先看完整樣子？<a href="#" data-new="sample">開啟遊憩科範例</a></p>`);
-    $('#modalWrap .mx').remove();
-    $('#modalWrap').onclick = null;
-    $$('#modalWrap [data-new]').forEach((b) => (b.onclick = (e) => {
-      e.preventDefault();
-      const k = b.dataset.new;
-      if (k === 'import') return pickImport();
-      if (k === 'staff') return staffWizard();
-      if (k === 'chief') return chiefWizard();
-      let p;
-      if (k === 'blank') { p = newProject('我的專案', 'chief'); addPerson(p, { name: '我' }); }
-      else p = fromTemplate('chief', '遊憩科（範例）');
-      store.projects.push(p); store.created = Date.now();
-      closeModal(); switchProject(p.id);
-      if (k !== 'blank') toast('範本裡的承辦人A～F 是代號，請到「☰ 功能 → 承辦人名單」換成真實姓名。', 5000);
-    }));
-  }
-
   // ================= 啟動 =================
   function init() {
     loadStore();
     setupUI();
     layoutTop();
-    if (!P) { welcome(); return; }
+    if (!P) { showHome(); return; }
     const day = todayStr();
     if (store.lastSnapDay !== day) { snapshot('每日自動快照'); store.lastSnapDay = day; }
     save();

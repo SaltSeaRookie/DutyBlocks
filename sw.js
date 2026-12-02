@@ -1,5 +1,5 @@
 // 離線支援：先抓網路最新版，抓不到再用快取
-const CACHE = 'dutyblocks-mx4cy21p';
+const CACHE = 'dutyblocks-mx5gphmp';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
