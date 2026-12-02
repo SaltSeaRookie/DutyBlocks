@@ -120,26 +120,30 @@
     const person = Object.assign({ id: uid(), name: '新承辦人', color: PERSON_COLORS[p.people.length % PERSON_COLORS.length], title: '', status: '正式' }, data);
     p.people.push(person); return person;
   }
-  function fromTemplate(kind, name) {
-    const T = window.DB_TEMPLATES;
-    const p = newProject(name, kind);
+  // 從範本庫建立工作圖：人名、金額、期限（相對今天）都是示範資料
+  function fromTemplate(tid, name) {
+    const T = window.DB_TEMPLATES.list.find((x) => x.id === tid);
+    const p = newProject(name || T.name, 'map');
     const code = {};
-    T.PEOPLE.forEach((x) => { const per = addPerson(p, x); code[x.name.replace('承辦人', '')] = per.id; });
-    T.SOURCES.forEach((s) => p.sources.push({ id: uid(), name: s }));
-    const root = p.nodes[p.rootId];
-    const build = (items, parentId, depth) => {
+    T.people.forEach((x) => { code[x.code] = addPerson(p, { name: x.name, title: x.title || '', status: x.status || '正式' }).id; });
+    const src = {};
+    T.sources.forEach((s) => { const o = { id: uid(), name: s }; p.sources.push(o); src[s] = o.id; });
+    p.volunteers = T.volunteers || 0;
+    const today = new Date();
+    const due = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return ymd(d); };
+    const build = (items, parentId) => {
       items.forEach((it) => {
         const n = blankNode(parentId, {
-          name: it.name, icon: it.icon, desc: it.desc, key: it.flags.includes('key'),
-          status: it.flags.includes('eval') ? 'eval' : '',
+          name: it.name, icon: it.icon, desc: it.desc, key: it.key, status: it.status,
           people: it.people.map((c) => code[c]).filter(Boolean),
+          cost: it.cost, budget: it.budget, spent: it.spent,
+          deadline: it.due == null ? '' : due(it.due), source: src[it.source] || '',
         });
         p.nodes[n.id] = n; p.nodes[parentId].children.push(n.id);
-        build(it.children, n.id, depth + 1);
+        build(it.children, n.id);
       });
     };
-    build(T.chief, p.rootId, 1);
-    p.settings.dir = 'both';
+    build(T.items, p.rootId);
     return p;
   }
 
@@ -873,6 +877,7 @@
     return `${d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '/'}${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`;
   }
   function renderHome() {
+    renderTemplates();
     const list = store.projects.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
     $('#homeCount').textContent = list.length ? `${list.length} 個` : '';
     $('#homeList').innerHTML = list.length ? list.map((p) => {
@@ -919,23 +924,39 @@
   }
   function startNew(kind) {
     if (kind === 'new') return mapWizard();
-    newProjectFlow(kind);
-  }
-  function newProjectFlow(kind) {
-    const def = kind === 'sample' ? '遊憩科（範例）' : '新工作圖';
-    promptBox('新增工作圖', '工作圖名稱（例如：遊憩科、王小明的工作）', def, (name) => {
-      const p = kind === 'blank' ? newProject(name, 'map') : fromTemplate('chief', name);
-      if (kind === 'blank') addPerson(p, { name: '我' });
+    promptBox('空白工作圖', '工作圖名稱（例如：遊憩科、我的工作）', '新工作圖', (name) => {
+      const p = newProject(name, 'map');
+      addPerson(p, { name: '我' });
       store.projects.push(p); switchProject(p.id);
-      if (kind !== 'blank') toast('已開啟範例。範例裡的承辦人A～F 是代號，可到「功能 → 承辦人名單」換成真實姓名。', 5000);
     });
+  }
+  // 套用範本：先確認名稱，建立後直接開啟
+  function useTemplate(tid) {
+    const T = window.DB_TEMPLATES.list.find((x) => x.id === tid);
+    promptBox(`套用範本：${T.name}`, '工作圖名稱（之後也可以改）', T.name, (name) => {
+      const p = fromTemplate(tid, name);
+      store.projects.push(p); switchProject(p.id);
+      toast('範本裡的人名、金額與期限都是示範，點兩下節點就能改成你的內容。', 5000);
+    });
+  }
+  // 首頁的範本卡片
+  function renderTemplates() {
+    const T = window.DB_TEMPLATES.list;
+    const card = (t) => {
+      let n = 0; const walk = (xs) => xs.forEach((x) => { n++; walk(x.children); }); walk(t.items);
+      return `<button class="tcard" data-tpl="${t.id}"><span class="tic">${t.icon}</span><span class="tmain"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span>
+        <em>${t.items.length} 類・${n} 個節點・${t.people.length} 人</em></span></button>`;
+    };
+    $('#tplWork').innerHTML = T.filter((t) => t.group === 'work').map(card).join('');
+    $('#tplLife').innerHTML = T.filter((t) => t.group === 'life').map(card).join('');
+    $$('#home [data-tpl]').forEach((b) => (b.onclick = () => useTemplate(b.dataset.tpl)));
   }
 
 
   // ---------- 新增工作圖（引導建立） ----------
   // 四步驟：名稱 → 人員 → 業務類別 → 工作項目與主辦人；只建立填了的內容
   function mapWizard() {
-    const PRESETS = window.DB_TEMPLATES.chief.filter((c) => !/未來/.test(c.name)).map((c) => ({ name: c.name, icon: c.icon }));
+    const PRESETS = window.DB_TEMPLATES.presets;
     const blankP = () => ({ name: '', status: '正式' });
     const st = { step: 1, unit: '', people: [blankP(), blankP()], vol: '', cats: [], items: {}, future: false, co: false, tmp: false };
     const body = document.createElement('div');
