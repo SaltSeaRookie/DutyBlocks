@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="承辦積木">
-<meta name="description" content="承辦積木——公務人員工作規劃小幫手：心智圖拆解業務、標承辦人與經費、自動加總。">
+<meta name="description" content="承辦積木——工作規劃小幫手：心智圖拆解業務、標承辦人與經費、自動加總。">
 <title>承辦積木</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -20,28 +20,27 @@
 <!-- 首頁 -->
 <section id="home" hidden>
   <header class="home-head">
-    <button class="brand" data-go-home title="首頁"><span data-logo></span><span><b>承辦積木</b><small>公務人員工作規劃小幫手</small></span></button>
+    <button class="brand" data-go-home title="首頁"><span data-logo></span><span><b>承辦積木</b><small>工作規劃小幫手</small></span></button>
     <span class="spacer"></span>
     <button class="tbtn" id="homeImport"><span data-ic="upload"></span><span class="desk-only">匯入備份</span></button>
-    <button class="tbtn" id="homeBackup"><span data-ic="save"></span><span class="desk-only">備份全部專案</span></button>
+    <button class="tbtn" id="homeBackup"><span data-ic="save"></span><span class="desk-only">備份全部工作圖</span></button>
     <button class="tbtn" id="homeHelp"><span data-ic="help"></span><span class="desk-only">使用說明</span></button>
   </header>
   <div class="home-body">
     <div class="home-hero">
       <h1>把業務拆成心智圖，分工與經費一目了然</h1>
-      <p>每項工作標上承辦人、經費與期限，經費自動往上加總，超支與逾期自動提醒；人力、預算、時程一鍵切換，並可匯出 Excel 分工表、PDF 與圖片。</p>
+      <p>每項工作標上承辦人、經費與期限，經費自動往上加總，超支與逾期自動提醒，並可匯出 Excel 分工表、PDF 與圖片。</p>
     </div>
     <div id="homeNotice"></div>
-    <div class="home-h">我的專案 <span class="muted" id="homeCount"></span></div>
+    <div class="home-h">我的工作圖 <span class="muted" id="homeCount"></span></div>
     <div class="home-list" id="homeList"></div>
-    <div class="home-h">建立新的工作圖</div>
+    <div class="home-h">建立工作圖</div>
     <div class="home-new">
-      <button class="ncard feature" data-new="chief"><span class="nic" data-ic="users"></span><b>主管角度</b><span>一個單位一張圖，看全體分工與預算。依步驟填單位、人員、業務類別與工作項目。</span></button>
-      <button class="ncard feature" data-new="staff"><span class="nic" data-ic="user"></span><b>承辦人角度</b><span>一個人一張圖，顧期限與執行率。依步驟填姓名、負責的業務與手上的案件。</span></button>
-      <button class="ncard" data-new="blank"><span class="nic" data-ic="file"></span><b>空白專案</b><span>從一個總目標開始，自己一層層拆解。</span></button>
+      <button class="ncard feature" data-new="new"><span class="nic" data-ic="plus"></span><b>新增工作圖</b><span>跟著 4 個步驟填名稱、人員、業務類別與工作項目，只建立你填的內容。</span></button>
+      <button class="ncard" data-new="blank"><span class="nic" data-ic="file"></span><b>空白工作圖</b><span>只有一個名稱，自己一層層拆解。</span></button>
       <button class="ncard ghost" data-new="sample"><span class="nic" data-ic="book"></span><b>開啟範例</b><span>遊憩科業務總覽的完整範例，先看看做好的樣子。</span></button>
     </div>
-    <div class="home-note"><span data-ic="lock"></span><div>資料只存在這台裝置的瀏覽器，不會上傳到任何伺服器。換電腦或手機時，請用「備份全部專案」匯出檔案，再到另一台「匯入備份」。備份檔請勿上傳到公開網站。</div></div>
+    <div class="home-note"><span data-ic="lock"></span><div>資料只存在這台裝置的瀏覽器，不會上傳到任何伺服器。換電腦或手機時，請用「備份全部工作圖」匯出檔案，再到另一台「匯入備份」。備份檔請勿上傳到公開網站。</div></div>
   </div>
 </section>
 
@@ -52,37 +51,25 @@
     <div class="crumb">
       <button class="crumb-home" data-go-home title="回首頁"><span data-ic="home"></span><span>首頁</span></button>
       <span class="crumb-sep">/</span>
-      <button class="proj-btn" id="projBtn" title="點擊改名"><span id="projName">專案</span></button>
+      <button class="proj-btn" id="projBtn" title="點擊改名"><span id="projName">工作圖</span></button>
     </div>
     <div class="spacer"></div>
     <span id="saved" class="desk-only"></span>
+    <div class="seg desk-only" id="dirSeg" title="心智圖展開方向">
+      <button data-dir="both">左右展開</button>
+      <button data-dir="right">向右展開</button>
+      <button data-dir="down">往下展開</button>
+    </div>
+    <label class="switch desk-only" title="關閉色彩與 emoji，正式文件用"><input type="checkbox" id="simpleChk"> 簡潔</label>
     <button class="tbtn desk-only" id="undoBtn" title="復原 (Ctrl+Z)"><span data-ic="undo"></span></button>
     <button class="tbtn desk-only" id="redoBtn" title="重做 (Ctrl+Y)"><span data-ic="redo"></span></button>
     <button class="tbtn" id="statsBtn" title="承辦人統計面板"><span data-ic="chart"></span><span class="desk-only">統計</span></button>
     <button class="tbtn" id="menuBtn" title="匯出、備份與設定"><span data-ic="menu"></span><span class="desk-only">功能</span></button>
   </div>
-  <div class="bar2">
-    <nav class="tabs" id="viewSeg">
-      <button data-view="biz">業務面</button>
-      <button data-view="people">人力面</button>
-      <button data-view="budget">預算面</button>
-      <button data-view="time">時程面</button>
-      <button data-view="person">依承辦人</button>
-    </nav>
-    <div class="tools">
-      <div class="seg" id="dirSeg" title="心智圖展開方向">
-        <button data-dir="both">左右展開</button>
-        <button data-dir="right">向右展開</button>
-        <button data-dir="down">往下展開</button>
-      </div>
-      <label class="switch" title="關閉色彩與 emoji，正式文件用"><input type="checkbox" id="simpleChk"> 簡潔模式</label>
-    </div>
-  </div>
 </header>
 <div id="banner" hidden></div>
 <main id="main">
   <div id="board"><div id="stage"><div id="tree"></div></div></div>
-  <div id="timeView" hidden></div>
   <aside id="stats" hidden></aside>
 </main>
 <div id="actbar" hidden>

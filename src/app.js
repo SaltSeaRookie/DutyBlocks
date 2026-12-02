@@ -1,4 +1,4 @@
-/* 承辦積木——公務人員工作規劃小幫手 */
+/* 承辦積木——工作規劃小幫手 */
 (function () {
   'use strict';
 
@@ -48,7 +48,6 @@
   };
   const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICP[k] || ''}</svg>`;
   const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d3557"/><rect x="6" y="13" width="8" height="6" rx="1.5" fill="#fff"/><rect x="19" y="6" width="8" height="5" rx="1.5" fill="#9fc0ea"/><rect x="19" y="13.5" width="8" height="5" rx="1.5" fill="#9fc0ea"/><rect x="19" y="21" width="8" height="5" rx="1.5" fill="#f2b56b"/><path d="M14 16h2.5M16.5 8.5V23.5M16.5 8.5H19M16.5 16H19M16.5 23.5H19" stroke="#fff" stroke-width="1.4" fill="none"/></svg>';
-  const KIND_LABEL = { chief: '主管角度', staff: '承辦人角度' };
   const CHIEF_TITLE = /科長|主管|課長|處長|主任|組長|股長|隊長|局長|經理|主秘|秘書長/;
   const PERSON_COLORS = ['#1f77b4', '#d62728', '#2ca02c', '#ff7f0e', '#9467bd', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#7f7f7f', '#3949ab', '#00897b'];
   const STATUS = {
@@ -100,7 +99,7 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_').trim() || '專案';
+  const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_').trim() || '工作圖';
 
   // ================= 資料模型 =================
   function blankNode(parent, data) {
@@ -114,7 +113,7 @@
     return {
       id: uid(), name, kind: kind || 'chief', created: Date.now(), people: [], volunteers: 0,
       sources: [], nodes: { [root.id]: root }, rootId: root.id,
-      settings: { dir: 'right', simple: false, view: 'biz' },
+      settings: { dir: 'both', dirSet: false, simple: false, view: 'biz' },
     };
   }
   function addPerson(p, data) {
@@ -146,7 +145,7 @@
 
   // ================= 狀態與儲存 =================
   let store = null;           // { projects: [], currentId, lastBackup, created, lastSnapDay }
-  let P = null;               // 目前專案
+  let P = null;               // 目前工作圖
   const ui = { sel: null, hl: null, scale: 1, undo: [], redo: [], lastCo: null, statsOpen: window.innerWidth > 900, editingId: null };
 
   function loadStore() {
@@ -156,8 +155,10 @@
     P = store.projects.find((x) => x.id === store.currentId) || store.projects[0] || null;
   }
   function migrate(p) {
-    p.settings = Object.assign({ dir: 'right', simple: false, view: 'biz' }, p.settings || {});
-    if (!['right', 'down', 'both'].includes(p.settings.dir)) p.settings.dir = 'right';
+    p.settings = Object.assign({ dir: 'both', simple: false }, p.settings || {});
+    p.settings.view = 'biz';
+    // 預設左右展開；使用者自己選過方向的才保留
+    if (!p.settings.dirSet || !['right', 'down', 'both'].includes(p.settings.dir)) p.settings.dir = 'both';
     if (!p.updated) p.updated = p.created || Date.now();
     p.people = p.people || []; p.sources = p.sources || []; p.volunteers = p.volunteers || 0;
     Object.values(p.nodes).forEach((n) => { const b = blankNode(n.parent); for (const k in b) if (n[k] === undefined) n[k] = b[k]; });
@@ -350,34 +351,6 @@
     t.kids[id] = [];
     if (parent) t.kids[parent].push(id);
   }
-  function peopleModels(p, info) {
-    const st = stats(p, info);
-    const t = { root: 'v:root', models: {}, kids: {} };
-    const groups = [
-      ['主管', p.people.filter((x) => CHIEF_TITLE.test(x.title))],
-      ['承辦人員', p.people.filter((x) => !CHIEF_TITLE.test(x.title) && x.status === '正式')],
-      ['約僱／臨時人員', p.people.filter((x) => !CHIEF_TITLE.test(x.title) && x.status !== '正式')],
-    ];
-    const total = p.people.length + num(p.volunteers);
-    vNode(t, 'v:root', null, { name: `人力面　共 ${total} 人`, icon: '👥', cost: st.total, root: true, desc: num(p.volunteers) ? `含解說志工 ${p.volunteers} 人` : '' });
-    groups.forEach(([g, list], gi) => {
-      if (!list.length) return;
-      const gid = 'v:g' + gi;
-      const gm = list.reduce((s, x) => s + st.rows[x.id].money, 0);
-      vNode(t, gid, 'v:root', { name: `${g}（${list.length} 人）`, cost: gm, bg: mix(CAT_COLORS[gi][1], 0.7) });
-      list.forEach((x) => {
-        const r = st.rows[x.id];
-        vNode(t, 'v:p:' + x.id, gid, {
-          name: x.name, icon: '👤', cost: r.money, people: [x], bar: x.color, personId: x.id, bg: mix(CAT_COLORS[gi][1], 0.85),
-          desc: `${x.title ? x.title + '・' : ''}主辦 ${r.count} 件・協辦 ${r.co} 件${r.overdue ? `・逾期 ${r.overdue}` : ''}`,
-          alerts: r.overdue ? ['⚠️'] : [],
-        });
-      });
-    });
-    if (num(p.volunteers)) vNode(t, 'v:vol', 'v:root', { name: `解說志工 ${p.volunteers} 人`, icon: '🙋', desc: '不承辦案件，只計人數', bg: mix(CAT_COLORS[3][1], 0.75) });
-    if (st.unassigned) vNode(t, 'v:un', 'v:root', { name: '尚未指派承辦人', icon: '❔', cost: st.unassigned, bg: '#f3f4f6' });
-    return t;
-  }
   function budgetModels(p, info) {
     const t = { root: 'v:root', models: {}, kids: {} };
     const bySrc = {};
@@ -408,34 +381,6 @@
     });
     return t;
   }
-  function personModels(p, info) {
-    const st = stats(p, info);
-    const t = { root: 'v:root', models: {}, kids: {} };
-    vNode(t, 'v:root', null, { name: p.name + '　依承辦人', icon: '👥', cost: st.total, root: true, desc: st.unassigned ? `未指派 ${money(st.unassigned)} 元` : '' });
-    p.people.forEach((x) => {
-      const r = st.rows[x.id];
-      const pid = 'v:p:' + x.id;
-      vNode(t, pid, 'v:root', { name: x.name, icon: '👤', cost: r.money, people: [x], bar: x.color, personId: x.id, desc: `主辦 ${r.count} 件・協辦 ${r.co} 件`, bg: mix(x.color, 0.8) });
-      Object.values(p.nodes).forEach((n) => {
-        const i = info[n.id];
-        if (!n.people.length || i.isEval || n.id === p.rootId) return;
-        const k = n.people.indexOf(x.id);
-        if (k < 0) return;
-        if (k === 0) { // 上層已由同一人主辦者不重複列
-          let a = p.nodes[n.parent], dup = false;
-          while (a) { if (a.people[0] === x.id) { dup = true; break; } a = p.nodes[a.parent]; }
-          if (dup) return;
-        }
-        vNode(t, 'v:n:' + x.id + ':' + n.id, pid, {
-          name: n.name, icon: k === 0 ? i.icon : '👥', cost: i.cost, real: n.id, deadline: n.deadline, overdue: i.overdue, soon: i.soon,
-          status: i.status, key: n.key, desc: k === 0 ? n.desc : '協辦（經費不計入）', bg: i.cat ? mix(catColor(p, i.cat), 0.78) : '#f3f4f6',
-          alerts: [i.agg.overdue && '⚠️', i.over && '🚨', i.soon && '⏰', n.key && '🔥'].filter(Boolean), eval: false, done: i.status === 'done',
-        });
-      });
-    });
-    return t;
-  }
-
   // ================= 排版 =================
   // 心智圖排版：向右展開（總目標在左）、往下展開（總目標在上）、左右展開（總目標在中間，分支平均分到左右兩側）
   function layout(t, dir) {
@@ -503,13 +448,7 @@
   let cur = null; // 目前畫面的 { t, L }
   function currentTree() {
     const info = compute(P);
-    const v = P.settings.view;
-    let t;
-    if (v === 'people') t = peopleModels(P, info);
-    else if (v === 'budget') t = budgetModels(P, info);
-    else if (v === 'person') t = personModels(P, info);
-    else t = bizModels(P, info);
-    return { t, info };
+    return { t: bizModels(P, info), info };
   }
   function blockHTML(m, r) {
     const s = m.simple;
@@ -523,7 +462,7 @@
     if (m.over) cls.push('over');
     if (m.done) cls.push('done');
     if (m.eval) cls.push('eval');
-    if (ui.sel && (m.real === ui.sel) && P.settings.view === 'biz') cls.push('sel');
+    if (ui.sel && m.real === ui.sel) cls.push('sel');
     if (isDim(m)) cls.push('dim');
     const bar = m.bar || (m.people[0] ? m.people[0].color : 'transparent');
     const tog = m.collapsible ? `<span class="b-tog" data-tog="1" title="${m.collapsed ? '展開' : '摺疊'}">${m.collapsed ? '▶' : '▼'}</span>` : '';
@@ -545,21 +484,14 @@
     if (!P) return;
     document.body.classList.toggle('simple', !!P.settings.simple);
     $('#projName').textContent = P.name;
-    $$('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.view === P.settings.view));
     $$('#dirSeg button').forEach((b) => b.classList.toggle('on', b.dataset.dir === P.settings.dir));
     document.body.classList.toggle('dir-down', P.settings.dir === 'down');
     $('#simpleChk').checked = !!P.settings.simple;
     $('#undoBtn').disabled = !ui.undo.length; $('#redoBtn').disabled = !ui.redo.length;
-    const v = P.settings.view;
-    const isTime = v === 'time';
-    $('#board').hidden = isTime; $('#timeView').hidden = !isTime;
-    $('#dirSeg').style.display = isTime ? 'none' : '';
-    $('#zoom').style.display = isTime ? 'none' : '';
     const { t, info } = currentTree();
-    if (isTime) renderTime(info);
-    else {
+    {
       const L = layout(t, P.settings.dir);
-      const key = P.id + ':' + v + ':' + P.settings.dir;
+      const key = P.id + ':' + P.settings.dir;
       const prev = cur && cur.key === key ? cur.L : null;
       cur = { t, L, key };
       const paths = L.edges.map(([a, b]) => {
@@ -580,7 +512,7 @@
       }
     }
     renderStats(info);
-    $('#actbar').hidden = !(ui.sel && v === 'biz' && P.nodes[ui.sel]);
+    $('#actbar').hidden = !(ui.sel && P.nodes[ui.sel]);
     if (!$('#actbar').hidden) {
       const n = P.nodes[ui.sel];
       $('#actbar [data-act=fold] .lbl').textContent = n.collapsed ? '展開' : '摺疊';
@@ -652,7 +584,6 @@
     el.hidden = !ui.statsOpen;
     if (!ui.statsOpen) return;
     const close = '<button class="btn sm stats-close" id="statsClose">關閉</button>';
-    if (P.settings.view === 'budget') return renderBudgetTable(info, close);
     const st = stats(P, info);
     let h = `<h3>承辦人統計 ${close}</h3><table class="stbl"><tr><th>承辦人</th><th>件數</th><th>協辦</th><th>經費合計</th><th>占比</th><th>逾期</th></tr>`;
     P.people.forEach((x) => {
@@ -679,62 +610,6 @@
     });
     return rows;
   }
-  function renderBudgetTable(info, close) {
-    const rows = budgetRows(info);
-    let h = `<h3>預算執行率 ${close}</h3>`;
-    if (!rows.length) h += '<p class="hint">還沒有積木填寫「核定預算」。雙擊積木 → 填入核定預算與已支用，就會出現在這裡。</p>';
-    else {
-      h += '<table class="stbl"><tr><th>項目</th><th>核定預算</th><th>已支用</th><th>執行率</th></tr>';
-      let tb = 0, ts = 0;
-      rows.forEach((r) => {
-        if (r.top) { tb += r.budget; ts += r.spent; }
-        const pct = Math.min(100, r.rate * 100);
-        h += `<tr class="row" data-nid="${r.n.id}"><td style="white-space:normal">${r.top ? '' : '　'}${esc(r.n.name)}<div class="muted" style="font-size:11px">${esc(sourceName(r.i.source) || '未指定來源')}</div></td><td>${money(r.budget)}</td><td>${money(r.spent)}</td><td>${(r.rate * 100).toFixed(1)}%<div class="pbar"><i style="width:${pct}%;background:${r.rate > 1 ? 'var(--danger)' : 'var(--ok)'}"></i></div></td></tr>`;
-      });
-      h += `<tr class="tot"><td>合計（最上層）</td><td>${money(tb)}</td><td>${money(ts)}</td><td>${tb ? (ts / tb * 100).toFixed(1) : 0}%</td></tr></table>`;
-      h += '<p class="hint">執行率＝已支用 ÷ 核定預算。母積木沒填已支用時，自動加總子積木的已支用。</p>';
-    }
-    $('#stats').innerHTML = h;
-  }
-
-  // ---------- 時程面 ----------
-  function renderTime(info) {
-    const today = todayStr();
-    const d = parseD(today);
-    const endWeek = new Date(d); endWeek.setDate(d.getDate() + (7 - (d.getDay() || 7)));
-    const endMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-    const G = { late: [], week: [], month: [], later: [], none: [] };
-    let done = 0;
-    Object.values(P.nodes).forEach((n) => {
-      const i = info[n.id];
-      if (n.id === P.rootId || i.isEval) return;
-      if (ui.hl && !i.people.includes(ui.hl)) return;
-      if (i.status === 'done') { if (n.deadline) done++; return; }
-      if (!n.deadline) { if (!n.children.length) G.none.push(n); return; }
-      if (n.deadline < today) G.late.push(n);
-      else if (n.deadline <= ymd(endWeek)) G.week.push(n);
-      else if (n.deadline <= ymd(endMonth)) G.month.push(n);
-      else G.later.push(n);
-    });
-    const sec = (key, title) => {
-      const list = G[key].sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
-      if (!list.length && key === 'none') return '';
-      let h = `<div class="tgroup ${key}"><h4><span>${title}</span><span>${list.length} 項</span></h4>`;
-      if (!list.length) h += '<div class="titem muted" style="cursor:default">沒有項目</div>';
-      list.forEach((n) => {
-        const i = info[n.id];
-        const ppl = i.people.map((pid) => person(pid)).filter(Boolean).map((x) => `<i class="dot" style="background:${x.color}"></i>${esc(x.name)}`).join(' ');
-        const du = n.deadline ? daysUntil(n.deadline) : null;
-        const dtxt = du == null ? '' : du < 0 ? `逾期 ${-du} 天` : du === 0 ? '今天到期' : `剩 ${du} 天`;
-        h += `<div class="titem" data-nid="${n.id}"><div>${P.settings.simple ? '' : STATUS[i.status].icon}</div><div class="tmain"><div class="tpath">${esc(pathOf(n.id).slice(0, -1).join(' › '))}</div><div class="tname ${n.key ? 'key' : ''}">${P.settings.simple ? '' : i.icon + ' '}${esc(n.name || '（未命名）')}${n.key && !P.settings.simple ? ' 🔥' : ''}</div><div class="muted" style="font-size:12px">${ppl}</div></div><div class="tdate"><b>${fmtDate(n.deadline)}</b>${dtxt}</div></div>`;
-      });
-      return h + '</div>';
-    };
-    let h = `<div style="max-width:900px;margin:0 auto 10px" class="hint">時程面：所有未完成的工作依期限排列${ui.hl ? `（只看 ${esc(person(ui.hl).name)}）` : ''}。已完成且有期限的工作共 ${done} 項。點一列可編輯。</div>`;
-    h += sec('late', '⚠️ 已逾期') + sec('week', '📅 本週到期') + sec('month', '🗓️ 本月到期') + sec('later', '⏭️ 之後') + sec('none', '❔ 末端工作未填期限');
-    $('#timeView').innerHTML = h;
-  }
-
   // ================= 編輯動作 =================
   function addNode(mode) { // mode: 'sib' | 'child'
     const base = P.nodes[ui.sel] || P.nodes[P.rootId];
@@ -745,7 +620,6 @@
     commit(() => {
       P.nodes[n.id] = n; parent.children.splice(idx, 0, n.id); parent.collapsed = false; ui.sel = n.id;
     }, 'new:' + n.id);
-    if (P.settings.view !== 'biz') { P.settings.view = 'biz'; render(); }
     startInline(n.id, true);
   }
   function deleteNode(id) {
@@ -1007,23 +881,22 @@
       let late = 0;
       Object.values(p.nodes).forEach((n) => { if (info[n.id].overdue) late++; });
       return `<div class="pcard ${P && p.id === P.id ? 'cur' : ''}">
-        <button class="pmain" data-open="${p.id}"><span class="ptag ${p.kind === 'staff' ? 'staff' : ''}">${KIND_LABEL[p.kind] || '主管角度'}</span>
-          <span class="pname">${esc(p.name)}</span>
+        <button class="pmain" data-open="${p.id}"><span class="pname">${esc(p.name)}</span>
           <span class="pstats"><div><b>${nodes}</b>工作項目</div><div><b>${p.people.length}</b>人員</div><div><b>${money(info[p.rootId].cost)}</b>經費（元）</div></span>
           ${late ? `<span class="hint" style="color:var(--danger);display:block;margin-top:8px">⚠ ${late} 項已逾期</span>` : ''}</button>
         <div class="pfoot"><span>最後編輯 ${fmtTime(p.updated)}</span><span class="spacer"></span>
           <button data-ren="${p.id}" title="改名">${icon('edit')}</button><button data-dup="${p.id}" title="複製">${icon('copy')}</button>
           <button data-bk="${p.id}" title="下載備份">${icon('download')}</button><button class="dng" data-del="${p.id}" title="刪除">${icon('trash')}</button></div></div>`;
-    }).join('') : '<div class="empty" style="grid-column:1/-1;background:#fff;border:1px dashed var(--line);border-radius:12px">還沒有專案。從下方選一種方式開始吧。</div>';
+    }).join('') : '<div class="empty" style="grid-column:1/-1;background:#fff;border:1px dashed var(--line);border-radius:12px">還沒有工作圖。從下方選一種方式開始吧。</div>';
     const days = Math.floor((Date.now() - (store.lastBackup || store.created || Date.now())) / 86400000);
     $('#homeNotice').innerHTML = list.length && days >= 7
-      ? `<div class="home-note warn" style="margin-top:20px">${icon('alert')}<div>已經 ${days} 天沒有匯出備份。資料只存在這個瀏覽器，建議現在備份一份。　<button class="btn sm pri" id="homeBk2">立即備份全部專案</button></div></div>` : '';
+      ? `<div class="home-note warn" style="margin-top:20px">${icon('alert')}<div>已經 ${days} 天沒有匯出備份。資料只存在這個瀏覽器，建議現在備份一份。　<button class="btn sm pri" id="homeBk2">立即備份全部工作圖</button></div></div>` : '';
     if ($('#homeBk2')) $('#homeBk2').onclick = () => { backup(true); renderHome(); };
     const byId = (id) => store.projects.find((x) => x.id === id);
     $$('#homeList [data-open]').forEach((b) => (b.onclick = () => switchProject(b.dataset.open)));
     $$('#homeList [data-ren]').forEach((b) => (b.onclick = () => {
       const p = byId(b.dataset.ren);
-      promptBox('專案改名', '專案名稱', p.name, (v) => { renameProject(p, v); renderHome(); });
+      promptBox('工作圖改名', '工作圖名稱', p.name, (v) => { renameProject(p, v); renderHome(); });
     }));
     $$('#homeList [data-dup]').forEach((b) => (b.onclick = () => {
       const p = clone(byId(b.dataset.dup)); p.id = uid(); p.name += '（複本）'; p.updated = Date.now();
@@ -1032,8 +905,8 @@
     $$('#homeList [data-bk]').forEach((b) => (b.onclick = () => backupProject(byId(b.dataset.bk))));
     $$('#homeList [data-del]').forEach((b) => (b.onclick = () => {
       const p = byId(b.dataset.del);
-      confirmBox(`確定刪除專案「${p.name}」？刪除前會自動保留一份快照，可從「歷史版本」還原。`, () => {
-        snapshot('刪除專案「' + p.name + '」前');
+      confirmBox(`確定刪除工作圖「${p.name}」？刪除前會自動保留一份快照，可從「歷史版本」還原。`, () => {
+        snapshot('刪除工作圖「' + p.name + '」前');
         store.projects = store.projects.filter((x) => x !== p);
         if (P === p) { P = store.projects[0] || null; ui.undo = []; ui.redo = []; ui.sel = null; }
         save(); closeModal(); renderHome();
@@ -1045,14 +918,13 @@
     p.name = v; save(); if (p === P && !ui.home) render();
   }
   function startNew(kind) {
-    if (kind === 'chief') return chiefWizard();
-    if (kind === 'staff') return staffWizard();
+    if (kind === 'new') return mapWizard();
     newProjectFlow(kind);
   }
   function newProjectFlow(kind) {
-    const def = kind === 'sample' ? '遊憩科（範例）' : '新專案';
-    promptBox('新增專案', '專案名稱（例如：遊憩科、王小明的工作）', def, (name) => {
-      const p = kind === 'blank' ? newProject(name, 'chief') : fromTemplate('chief', name);
+    const def = kind === 'sample' ? '遊憩科（範例）' : '新工作圖';
+    promptBox('新增工作圖', '工作圖名稱（例如：遊憩科、王小明的工作）', def, (name) => {
+      const p = kind === 'blank' ? newProject(name, 'map') : fromTemplate('chief', name);
       if (kind === 'blank') addPerson(p, { name: '我' });
       store.projects.push(p); switchProject(p.id);
       if (kind !== 'blank') toast('已開啟範例。範例裡的承辦人A～F 是代號，可到「功能 → 承辦人名單」換成真實姓名。', 5000);
@@ -1060,114 +932,24 @@
   }
 
 
-  // ---------- 承辦人引導建立 ----------
-  // 三步驟：基本資料 → 負責哪些業務類別 → 每類有哪些案件；只建立填了的內容，不放範例
-  function staffWizard() {
-    const PRESETS = window.DB_TEMPLATES.chief.filter((c) => !/未來/.test(c.name)).map((c) => ({ name: c.name, icon: c.icon }));
-    const st = { step: 1, name: '', title: '', unit: '', cats: [], co: true, tmp: true, cases: {} };
-    const body = document.createElement('div');
-    const foot = document.createElement('div');
-    foot.style.cssText = 'display:flex;gap:8px;width:100%;align-items:center';
-    const field = (label, key, ph, extra) => `<label class="full">${label}<input data-w="${key}" value="${esc(st[key])}" placeholder="${ph}" ${extra || ''}></label>`;
-    const steps = ['基本資料', '負責的業務', '手上的案件'];
-    const draw = () => {
-      const head = `<div class="wiz-steps">${steps.map((t, k) => `<span class="${k + 1 === st.step ? 'on' : k + 1 < st.step ? 'done' : ''}">${k + 1 < st.step ? '✓' : k + 1} ${t}</span>`).join('')}</div>`;
-      if (st.step === 1) {
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">先告訴我你是誰。這張圖的最上層就是你自己，底下的工作都會自動算在你名下。</p>
-          <div class="frm">${field('你的姓名 *', 'name', '例如：王小明', 'maxlength="20"')}${field('職稱（選填）', 'title', '例如：技士')}${field('單位（選填）', 'unit', '例如：遊憩科')}</div>`;
-      } else if (st.step === 2) {
-        const all = PRESETS.concat(st.cats.filter((c) => !PRESETS.some((x) => x.name === c.name)));
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">你負責哪幾類業務？點選即可，可以多選，之後也能再加。</p>
-          <div class="chips">${all.map((c) => `<button class="chip ${st.cats.some((x) => x.name === c.name) ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon || '')} ${esc(c.name)}</button>`).join('')}</div>
-          <div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="wizCustom" placeholder="其他類別，輸入後按「加入」"><button class="btn" id="wizAdd">加入</button></div>
-          <div class="menu-sec">另外幫你準備（建議保留）</div>
-          <label class="chk" style="display:flex;margin-bottom:6px"><input type="checkbox" data-wc="co" ${st.co ? 'checked' : ''}> 🤝 協辦事項 — 別人主辦、你協辦的工作，也有期限可追</label>
-          <label class="chk" style="display:flex"><input type="checkbox" data-wc="tmp" ${st.tmp ? 'checked' : ''}> ⚡ 臨時交辦 — 長官交辦的事先記在這裡，避免只記在腦袋裡</label>`;
-      } else {
-        body.innerHTML = head + (st.cats.length ? `<p class="hint" style="margin-top:0">每一類現在手上有哪些案件？<b>一行一個</b>，不確定可以先空著。作業步驟、期限、經費之後在圖上補。</p>
-          ${st.cats.map((c, k) => `<label class="full" style="display:block;margin-bottom:12px"><div style="font-weight:600;margin-bottom:4px">${esc(c.icon || '')} ${esc(c.name)}</div>
-          <textarea class="inp" data-case="${k}" rows="3" placeholder="例如：\n年度活動計畫\n委外活動案">${esc(st.cases[c.name] || '')}</textarea></label>`).join('')}`
-          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立一張只有你自己的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
-      }
-      foot.innerHTML = `${st.step > 1 ? '<button class="btn" data-nav="-1">← 上一步</button>' : ''}<span class="spacer"></span>
-        ${st.step < 3 ? '<button class="btn pri" data-nav="1">下一步 →</button>' : '<button class="btn pri" data-nav="done">完成，開始使用</button>'}`;
-      $$('[data-w]', body).forEach((el) => (el.oninput = () => { st[el.dataset.w] = el.value; }));
-      const nameInp = $('[data-w=name]', body);
-      if (nameInp) { nameInp.focus(); nameInp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) go(1); }; }
-      $$('[data-cat]', body).forEach((b) => (b.onclick = () => {
-        const nm = b.dataset.cat, k = st.cats.findIndex((x) => x.name === nm);
-        if (k >= 0) st.cats.splice(k, 1); else st.cats.push(PRESETS.find((x) => x.name === nm) || { name: nm, icon: catIconFor(nm) });
-        draw();
-      }));
-      const addC = () => {
-        const v = $('#wizCustom', body).value.trim();
-        if (v && !st.cats.some((x) => x.name === v)) st.cats.push({ name: v, icon: catIconFor(v) });
-        draw();
-      };
-      if ($('#wizAdd', body)) { $('#wizAdd', body).onclick = addC; $('#wizCustom', body).onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) addC(); }; }
-      $$('[data-wc]', body).forEach((el) => (el.onchange = () => { st[el.dataset.wc] = el.checked; }));
-      $$('[data-case]', body).forEach((el) => (el.oninput = () => { st.cases[st.cats[+el.dataset.case].name] = el.value; }));
-      $$('[data-nav]', foot).forEach((b) => (b.onclick = () => go(b.dataset.nav)));
-    };
-    const go = (d) => {
-      if (d === 'done') return finish();
-      d = +d;
-      if (d > 0 && st.step === 1 && !st.name.trim()) { toast('請先填你的姓名'); return; }
-      st.step = Math.max(1, Math.min(3, st.step + d)); draw();
-    };
-    const finish = () => {
-      const name = st.name.trim();
-      const p = newProject(`${name} 的工作清單`, 'staff');
-      const me = addPerson(p, { name, title: st.title.trim(), status: '正式' });
-      window.DB_TEMPLATES.SOURCES.forEach((x) => p.sources.push({ id: uid(), name: x }));
-      const root = p.nodes[p.rootId];
-      root.people = [me.id];
-      if (st.unit.trim()) root.desc = st.unit.trim() + (st.title.trim() ? '・' + st.title.trim() : '');
-      const add = (parentId, data) => { const n = blankNode(parentId, data); p.nodes[n.id] = n; p.nodes[parentId].children.push(n.id); return n; };
-      let first = null;
-      st.cats.forEach((c) => {
-        const cat = add(p.rootId, { name: c.name, icon: c.icon || '' });
-        (st.cases[c.name] || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((nm) => { const n = add(cat.id, { name: nm }); first = first || n.id; });
-        first = first || null;
-      });
-      if (st.co) add(p.rootId, { name: '協辦事項', icon: '🤝', desc: '別人主辦、我協辦的工作' });
-      if (st.tmp) add(p.rootId, { name: '臨時交辦', icon: '⚡', desc: '長官交辦事項，完成後收合' });
-      store.projects.push(p);
-      closeModal.after = null;
-      closeModal();
-      switchProject(p.id);
-      ui.sel = first || root.children[0] || root.id; render();
-      openModal('完成！接下來這樣用', `<ol style="line-height:1.9;padding-left:20px;margin:0">
-        <li>點一下案件選取，按 <span class="kbd">Tab</span>（手機按「＋下層」）把案件拆成作業步驟</li>
-        <li>點兩下積木可以填<b>期限、經費、核定預算、已支用</b></li>
-        <li>上方切到<b>時程面</b>看哪些快到期、哪些已逾期；<b>預算面</b>看執行率</li>
-        <li>資料存在這個瀏覽器，記得偶爾「☰ 功能 → 備份」</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
-    };
-    draw();
-    openModal('承辦人角度：建立我的工作清單', body, foot, true);
-  }
-
-
-  // ---------- 主管引導建立 ----------
-  // 四步驟：單位 → 人員 → 業務類別 → 工作項目與主辦人；只建立填了的內容
-  function chiefWizard() {
+  // ---------- 新增工作圖（引導建立） ----------
+  // 四步驟：名稱 → 人員 → 業務類別 → 工作項目與主辦人；只建立填了的內容
+  function mapWizard() {
     const PRESETS = window.DB_TEMPLATES.chief.filter((c) => !/未來/.test(c.name)).map((c) => ({ name: c.name, icon: c.icon }));
     const blankP = () => ({ name: '', status: '正式' });
-    const st = { step: 1, unit: '', chief: '', chiefTitle: '', people: [blankP(), blankP(), blankP()], vol: '', cats: [], items: {}, future: true };
+    const st = { step: 1, unit: '', people: [blankP(), blankP()], vol: '', cats: [], items: {}, future: false, co: false, tmp: false };
     const body = document.createElement('div');
     const foot = document.createElement('div');
     foot.style.cssText = 'display:flex;gap:8px;width:100%;align-items:center';
-    const steps = ['單位', '人員', '業務類別', '工作項目'];
+    const steps = ['名稱', '人員', '業務類別', '工作項目'];
     const staff = () => st.people.map((x, k) => ({ ...x, k })).filter((x) => x.name.trim());
     const draw = () => {
       const head = `<div class="wiz-steps">${steps.map((t, k) => `<span class="${k + 1 === st.step ? 'on' : k + 1 < st.step ? 'done' : ''}">${k + 1 < st.step ? '✓' : k + 1} ${t}</span>`).join('')}</div>`;
       if (st.step === 1) {
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">這張圖的最上層是你的單位，用來看全體的分工與預算。</p>
-          <div class="frm"><label class="full">單位名稱 *<input data-w="unit" value="${esc(st.unit)}" placeholder="例如：遊憩科、企劃組" maxlength="30"></label>
-          <label class="full">主管姓名（選填）<input data-w="chief" value="${esc(st.chief)}" placeholder="例如：陳大文"></label>
-          <label class="full">主管職稱（選填）<input data-w="chiefTitle" value="${esc(st.chiefTitle)}" placeholder="例如：科長、組長、主任"></label></div>`;
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">這個名稱會放在心智圖正中央，可以是一個單位、一個人或一項計畫。</p>
+          <div class="frm"><label class="full">工作圖名稱 *<input data-w="unit" value="${esc(st.unit)}" placeholder="例如：遊憩科、我的工作、年度活動計畫" maxlength="30"></label></div>`;
       } else if (st.step === 2) {
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">單位裡有哪些承辦人？先填姓名就好，職稱、顏色之後可在「承辦人名單」補。名單順序就是快捷鍵 1～9。</p>
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">有哪些人參與？只有你自己就填你的名字；也可以先空著。職稱、顏色之後可在「承辦人名單」補，名單順序就是快捷鍵 1～9。</p>
           ${st.people.map((x, k) => `<div class="list-row"><span class="kbd">${k + 1}</span><input class="inp" data-pn="${k}" value="${esc(x.name)}" placeholder="姓名">
             <select class="inp" data-ps="${k}" style="max-width:90px">${PERSON_STATUS.map((v) => `<option ${x.status === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
             <button class="btn sm dng" data-px="${k}" title="移除">✕</button></div>`).join('')}
@@ -1175,11 +957,13 @@
           <div class="frm" style="margin-top:12px"><label class="full">解說志工等不承辦案件的人力（人數，選填）<input data-w="vol" inputmode="numeric" value="${esc(st.vol)}" placeholder="0"></label></div>`;
       } else if (st.step === 3) {
         const all = PRESETS.concat(st.cats.filter((c) => !PRESETS.some((x) => x.name === c.name)));
-        body.innerHTML = head + `<p class="hint" style="margin-top:0">單位裡有哪幾類業務？點選即可，可以多選，之後也能再加。</p>
+        body.innerHTML = head + `<p class="hint" style="margin-top:0">有哪幾類業務？點選即可，可以多選，之後也能再加。</p>
           <div class="chips">${all.map((c) => `<button class="chip ${st.cats.some((x) => x.name === c.name) ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon || '')} ${esc(c.name)}</button>`).join('')}</div>
           <div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="wizCustom" placeholder="其他類別，輸入後按「加入」"><button class="btn" id="wizAdd">加入</button></div>
-          <div class="menu-sec">另外幫你準備</div>
-          <label class="chk" style="display:flex"><input type="checkbox" data-wc="future" ${st.future ? 'checked' : ''}> 💡 未來可能新增業務 — 評估中的業務放這裡，不計入統計</label>`;
+          <div class="menu-sec">需要的話也可以加上（選填）</div>
+          <label class="chk" style="display:flex;margin-bottom:6px"><input type="checkbox" data-wc="co" ${st.co ? 'checked' : ''}> 🤝 協辦事項 — 別人主辦、你協辦的工作</label>
+          <label class="chk" style="display:flex;margin-bottom:6px"><input type="checkbox" data-wc="tmp" ${st.tmp ? 'checked' : ''}> ⚡ 臨時交辦 — 長官交辦的事先記在這裡</label>
+          <label class="chk" style="display:flex"><input type="checkbox" data-wc="future" ${st.future ? 'checked' : ''}> 💡 未來可能新增業務 — 評估中，不計入統計</label>`;
       } else {
         const ppl = staff();
         st.cats.forEach((c) => { if (!st.items[c.name] || !st.items[c.name].length) st.items[c.name] = [{ name: '', pi: '' }]; });
@@ -1189,7 +973,7 @@
               <select class="inp" data-ip="${esc(c.name)}|${k}" style="max-width:130px"><option value="">主辦：未指派</option>${ppl.map((x) => `<option value="${x.k}" ${String(it.pi) === String(x.k) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
               <button class="btn sm dng" data-ix="${esc(c.name)}|${k}">✕</button></div>`).join('')}
             <button class="btn sm" data-ia="${esc(c.name)}" style="margin-top:6px">＋ 新增項目</button></div></div>`).join('')}`
-          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立只有單位名稱的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
+          : '<p class="hint" style="margin-top:0">你沒有選業務類別，會先建立只有名稱的圖，之後在圖上按 Tab（手機按「＋下層」）新增。</p>');
       }
       foot.innerHTML = `${st.step > 1 ? '<button class="btn" data-nav="-1">← 上一步</button>' : ''}<span class="spacer"></span>
         ${st.step < 4 ? '<button class="btn pri" data-nav="1">下一步 →</button>' : '<button class="btn pri" data-nav="done">完成，開始使用</button>'}`;
@@ -1237,14 +1021,12 @@
     const go = (d) => {
       if (d === 'done') return finish();
       d = +d;
-      if (d > 0 && st.step === 1 && !st.unit.trim()) { toast('請先填單位名稱'); return; }
+      if (d > 0 && st.step === 1 && !st.unit.trim()) { toast('請先填工作圖名稱'); return; }
       st.step = Math.max(1, Math.min(4, st.step + d)); draw();
     };
     const finish = () => {
       const unit = st.unit.trim();
-      const p = newProject(unit, 'chief');
-      p.settings.dir = 'both';
-      if (st.chief.trim()) addPerson(p, { name: st.chief.trim(), title: st.chiefTitle.trim() || '主管', status: '正式' });
+      const p = newProject(unit, 'map');
       const idOf = {};
       staff().forEach((x) => { idOf[x.k] = addPerson(p, { name: x.name.trim(), status: x.status }).id; });
       p.volunteers = num(st.vol);
@@ -1254,6 +1036,8 @@
         const cat = add(p.rootId, { name: c.name, icon: c.icon || '' });
         (st.items[c.name] || []).filter((it) => it.name.trim()).forEach((it) => add(cat.id, { name: it.name.trim(), people: idOf[it.pi] ? [idOf[it.pi]] : [] }));
       });
+      if (st.co) add(p.rootId, { name: '協辦事項', icon: '🤝', desc: '別人主辦、我協辦的工作' });
+      if (st.tmp) add(p.rootId, { name: '臨時交辦', icon: '⚡', desc: '長官交辦事項，完成後收合' });
       if (st.future) add(p.rootId, { name: '未來可能新增業務', icon: '💡', status: 'eval', desc: '評估中的業務，不計入統計' });
       store.projects.push(p);
       closeModal.after = null;
@@ -1263,18 +1047,18 @@
       openModal('完成！接下來這樣用', `<ol style="line-height:1.9;padding-left:20px;margin:0">
         <li>點兩下工作項目，填<b>經費、核定預算、期限</b>，經費會自動往上加總</li>
         <li>選取節點後按數字鍵 <span class="kbd">1</span>～<span class="kbd">9</span> 快速指派承辦人；右側<b>統計面板</b>看分工是否公平</li>
-        <li>上方切到<b>人力面、預算面、時程面</b>看全科狀況</li>
-        <li>「☰ 功能 → 匯出個人專案」可以把某人的工作轉給他當起始圖</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
+        <li>選取節點按 <span class="kbd">Tab</span>（手機按「下層」）繼續往下拆；滑鼠滾輪放大縮小</li>
+        <li>「功能」可以匯出 Excel 分工表、PDF、圖片，或把某人的工作匯出成他自己的工作圖</li></ol>`, '<button class="btn pri" onclick="document.querySelector(\'#modalWrap .mx\').click()">開始</button>');
     };
     draw();
-    openModal('主管角度：建立單位業務總覽', body, foot, true);
+    openModal('新增工作圖', body, foot, true);
   }
 
   // ---------- 承辦人名單 ----------
   function openPeople() {
     const body = document.createElement('div');
     const draw = () => {
-      body.innerHTML = `<p class="hint" style="margin-top:0">所有積木共用這份名單，改一次全部更新。名單順序就是快捷鍵 1～9 的順序。職稱含「科長、主管、組長、主任」等者在人力面歸入主管。</p>
+      body.innerHTML = `<p class="hint" style="margin-top:0">所有積木共用這份名單，改一次全部更新。名單順序就是快捷鍵 1～9 的順序。</p>
       ${P.people.map((x, k) => `<div class="list-row" data-k="${k}">
         <span class="kbd">${k < 9 ? k + 1 : ''}</span>
         <input type="color" data-pf="color" value="${x.color}">
@@ -1330,19 +1114,24 @@
         ${it('people', 'users', '承辦人名單', '姓名、顏色、職稱、身分')}${it('sources', 'coins', '經費來源名單', '施政預算、補助款等')}</div>
       <div class="menu-sec">匯出</div><div class="menu-grid">
         ${it('png', 'image', '圖片（PNG）', '放進簡報或 LINE')}${it('pdf', 'pdf', 'PDF', 'A4／A3 橫式，自動分頁')}
-        ${it('xlsx', 'table', 'Excel 分工表', '含承辦人統計、預算面')}${it('personal', 'share', '匯出個人專案', '轉給承辦人當起始圖')}</div>
+        ${it('xlsx', 'table', 'Excel 分工表', '含承辦人統計、預算面')}${it('personal', 'share', '匯出個人工作圖', '轉給承辦人當起始圖')}</div>
       <div class="menu-sec">備份與還原</div><div class="menu-grid">
-        ${it('bk1', 'save', '備份本專案', '下載 JSON 檔')}${it('bkall', 'save', '備份全部專案', '換電腦或手機時使用')}
-        ${it('import', 'upload', '匯入備份', '覆蓋或另存新專案')}${it('history', 'history', '歷史版本', '自動快照，可預覽還原')}</div>
+        ${it('bk1', 'save', '備份本工作圖', '下載 JSON 檔')}${it('bkall', 'save', '備份全部工作圖', '換電腦或手機時使用')}
+        ${it('import', 'upload', '匯入備份', '覆蓋或另存新工作圖')}${it('history', 'history', '歷史版本', '自動快照，可預覽還原')}</div>
       <div class="menu-sec">版面</div><div class="menu-grid">
         ${it('relayout', 'layout', '全部恢復自動排列', '清除手動拖移的位置')}${it('help', 'help', '使用說明', '快捷鍵與操作方式')}
-        ${it('home', 'home', '回首頁', '切換或新增專案')}</div>
+        ${it('home', 'home', '回首頁', '切換或新增工作圖')}</div>
+      <div class="menu-sec">展開方向與顯示</div><div class="menu-grid">
+        ${it('dboth', 'layout', '左右展開' + (P.settings.dir === 'both' ? '（目前）' : ''), '名稱在中間，分支分兩側')}${it('dright', 'layout', '向右展開' + (P.settings.dir === 'right' ? '（目前）' : ''), '名稱在左，往右展開')}
+        ${it('ddown', 'layout', '往下展開' + (P.settings.dir === 'down' ? '（目前）' : ''), '名稱在上，往下展開')}${it('simple', 'file', '簡潔模式' + (P.settings.simple ? '（開）' : '（關）'), '關閉色彩與 emoji，附簽呈用')}</div>
       <p class="hint" style="margin-top:16px">資料只存在這台裝置的瀏覽器裡，不會上傳。備份檔請勿上傳到公開的 GitHub，避免承辦人與經費資料外流。</p>`;
     openModal('功能', body, null, true);
     $$('#modalWrap [data-m]').forEach((b) => (b.onclick = () => {
       const m = b.dataset.m; closeModal();
       ({ people: openPeople, sources: openSources, png: exportPNG, pdf: openPdf, xlsx: exportXLSX, personal: openPersonal,
-        relayout: () => resetOffsets(null), bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, help: openHelp, home: showHome })[m]();
+        relayout: () => resetOffsets(null), bk1: () => backup(false), bkall: () => backup(true), import: pickImport, history: openHistory, help: openHelp, home: showHome,
+        dboth: () => setDir('both'), dright: () => setDir('right'), ddown: () => setDir('down'),
+        simple: () => { P.settings.simple = !P.settings.simple; save(); render(); } })[m]();
     }));
   }
   function openHelp() {
@@ -1363,14 +1152,13 @@
         <li>雙指縮放畫面；長按積木約半秒後可拖拉移動</li>
         <li>可用瀏覽器「加入主畫面」，像 App 一樣開啟，離線也能用</li>
       </ul>
-      <p><b>展開方向</b>：上方可切換「左右展開」（總目標在中間，分支分到兩側，適合看全貌）、「向右展開」、「往下展開」。</p>
+      <p><b>展開方向</b>：預設「左右展開」（名稱在中間，分支分到兩側）；也可在上方或「功能」選單切換成「向右展開」「往下展開」。</p>
       <p><b>經費規則</b>：末端積木自己填經費，母積木自動加總。母積木填「核定預算」後，子項加總超過會變紅並顯示超支；不足時最右邊出現虛線「未分配」積木。評估中的工作不計入統計。</p>
       <p><b>備份</b>：每次修改自動存到瀏覽器；每天第一次開啟、匯入及大量刪除前自動保留快照（最近 10 份）。超過 7 天沒匯出備份會提醒。</p>`, null, true);
   }
 
   // ================= 匯出：畫成 canvas =================
   function drawTreeCanvas(maxPx) {
-    if (P.settings.view === 'time') { P.settings.view = 'biz'; render(); }
     const { t, L } = cur;
     const pad = 24, head = 44;
     const W = L.w + pad * 2, H = L.h + pad * 2 + head;
@@ -1383,8 +1171,7 @@
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
     const F = '-apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     c.fillStyle = '#1f2933'; c.font = `bold 18px ${F}`; c.textBaseline = 'middle';
-    const vname = { biz: '業務面', people: '人力面', budget: '預算面', person: '依承辦人' }[P.settings.view];
-    c.fillText(`${P.name}　${vname}`, pad, pad + 10);
+    c.fillText(P.name, pad, pad + 10);
     c.font = `12px ${F}`; c.fillStyle = '#8a96a3';
     c.fillText(`承辦積木・${todayStr()}`, pad, pad + 30);
     c.translate(pad, pad + head);
@@ -1490,7 +1277,7 @@
   function openPdf() {
     openModal('匯出 PDF', `<div class="frm"><label>紙張<select id="pdfSize"><option value="a4">A4 橫式</option><option value="a3">A3 橫式</option></select></label>
       <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;margin-top:22px"><input type="checkbox" id="pdfSimple" ${P.settings.simple ? 'checked' : ''}> 簡潔模式（附簽呈用）</label></div>
-      <p class="hint">匯出目前畫面（${{ biz: '業務面', people: '人力面', budget: '預算面', person: '依承辦人', time: '業務面' }[P.settings.view]}）。圖太大時自動分頁，每頁標頁碼。</p>`,
+      <p class="hint">匯出目前的心智圖。圖太大時自動分頁，每頁標頁碼。</p>`,
     '<button class="btn" data-c="no">取消</button><button class="btn pri" data-c="ok">匯出</button>');
     $('#modalWrap [data-c=no]').onclick = closeModal;
     $('#modalWrap [data-c=ok]').onclick = () => {
@@ -1583,7 +1370,7 @@
   function backup(all) {
     const projects = all ? store.projects : [P];
     const data = { app: 'dutyblocks', version: 1, type: all ? 'all' : 'project', exported: new Date().toISOString(), projects };
-    const name = all ? `承辦積木_全部專案_${todayStr()}.json` : `${fileBase()}.json`;
+    const name = all ? `承辦積木_全部工作圖_${todayStr()}.json` : `${fileBase()}.json`;
     download(name, new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     store.lastBackup = Date.now(); save(); checkBanner();
     toast('已匯出備份檔，建議存到 OneDrive 或 Google 雲端硬碟的同步資料夾');
@@ -1601,7 +1388,7 @@
         if (d && Array.isArray(d.projects)) projects = d.projects;
         else if (d && d.nodes && d.rootId) projects = [d];
         projects = projects.filter((p) => p && p.nodes && p.rootId && p.nodes[p.rootId]);
-        if (!projects.length) return toast('檔案裡沒有可匯入的專案');
+        if (!projects.length) return toast('檔案裡沒有可匯入的工作圖');
         projects.forEach(migrate);
         confirmImport(projects);
       };
@@ -1616,8 +1403,8 @@
     }).join('');
     const single = projects.length === 1;
     openModal('確認匯入', `<div class="plist">${summary}</div>
-      <p class="hint">「另存成新專案」不會動到現有資料。「覆蓋」會${single ? '用檔案內容取代目前開啟的專案「' + esc(P ? P.name : '') + '」' : '用檔案取代全部專案'}，覆蓋前自動保留快照。</p>`,
-    `<button class="btn" data-c="no">取消</button>${P && (!single || !ui.home) ? '<button class="btn dng" data-c="over">覆蓋</button>' : ''}<button class="btn pri" data-c="new">另存成新專案</button>`);
+      <p class="hint">「另存成新工作圖」不會動到現有資料。「覆蓋」會${single ? '用檔案內容取代目前開啟的工作圖「' + esc(P ? P.name : '') + '」' : '用檔案取代全部工作圖'}，覆蓋前自動保留快照。</p>`,
+    `<button class="btn" data-c="no">取消</button>${P && (!single || !ui.home) ? '<button class="btn dng" data-c="over">覆蓋</button>' : ''}<button class="btn pri" data-c="new">另存成新工作圖</button>`);
     $('#modalWrap [data-c=no]').onclick = closeModal;
     $('#modalWrap [data-c=new]').onclick = () => {
       snapshot('匯入前');
@@ -1655,7 +1442,7 @@
     }));
     $$('[data-rs]', body).forEach((b) => (b.onclick = () => {
       const s = snaps[+b.dataset.rs];
-      confirmBox('確定還原到這個版本？目前的全部專案會被取代（會先自動保留一份快照）。', () => {
+      confirmBox('確定還原到這個版本？目前的全部工作圖會被取代（會先自動保留一份快照）。', () => {
         const d = JSON.parse(s.data);
         snapshot('還原前');
         store.projects = d.projects; store.projects.forEach(migrate);
@@ -1665,21 +1452,21 @@
     }));
   }
   function openPersonal() {
-    if (!P.people.length) return toast('目前專案沒有承辦人名單');
-    openModal('匯出個人專案', `<p class="hint" style="margin-top:0">把某位承辦人在本專案主辦與協辦的工作，轉成一份「承辦人角度」的個人專案，承辦人匯入後就有自己的起始圖。</p>
+    if (!P.people.length) return toast('目前工作圖沒有承辦人名單');
+    openModal('匯出個人工作圖', `<p class="hint" style="margin-top:0">把某位承辦人在本工作圖主辦與協辦的工作，轉成一份「承辦人角度」的個人工作圖，承辦人匯入後就有自己的起始圖。</p>
       <div class="frm"><label class="full">承辦人<select id="perSel">${P.people.map((x) => `<option value="${x.id}" ${ui.hl === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>`,
-    '<button class="btn" data-c="local">加入本機專案</button><button class="btn pri" data-c="dl">下載 JSON 給承辦人</button>');
+    '<button class="btn" data-c="local">加入本機工作圖</button><button class="btn pri" data-c="dl">下載 JSON 給承辦人</button>');
     const make = () => buildPersonal($('#perSel').value);
     $('#modalWrap [data-c=dl]').onclick = () => {
       const np = make(); closeModal();
       download(`${safeName(np.name)}_${todayStr()}.json`, new Blob([JSON.stringify({ app: 'dutyblocks', version: 1, type: 'project', exported: new Date().toISOString(), projects: [np] }, null, 1)], { type: 'application/json' }));
       toast('已下載，承辦人在自己的裝置用「匯入 JSON」開啟');
     };
-    $('#modalWrap [data-c=local]').onclick = () => { const np = make(); store.projects.push(np); closeModal(); switchProject(np.id); toast('已建立個人專案'); };
+    $('#modalWrap [data-c=local]').onclick = () => { const np = make(); store.projects.push(np); closeModal(); switchProject(np.id); toast('已建立個人工作圖'); };
   }
   function buildPersonal(pid) {
     const x = person(pid);
-    const np = newProject(`${x.name} 的工作清單`, 'staff');
+    const np = newProject(`${x.name} 的工作`, 'map');
     const me = addPerson(np, { name: x.name, color: x.color, title: x.title, status: x.status });
     np.sources = clone(P.sources);
     const root = np.nodes[np.rootId]; root.people = [me.id];
@@ -1724,7 +1511,7 @@
     const last = store.lastBackup || store.created || Date.now();
     const days = Math.floor((Date.now() - last) / 86400000);
     if (days >= 7 && !ui.bannerClosed) {
-      b.innerHTML = `💾 已經 ${days} 天沒有匯出備份了。資料只存在這個瀏覽器，建議現在備份一份。<button class="btn sm pri" id="bnBk">立即備份全部專案</button><button class="btn sm" id="bnX">稍後</button>`;
+      b.innerHTML = `💾 已經 ${days} 天沒有匯出備份了。資料只存在這個瀏覽器，建議現在備份一份。<button class="btn sm pri" id="bnBk">立即備份全部工作圖</button><button class="btn sm" id="bnX">稍後</button>`;
       b.hidden = false;
       $('#bnBk').onclick = () => backup(true);
       $('#bnX').onclick = () => { ui.bannerClosed = true; checkBanner(); };
@@ -1747,11 +1534,6 @@
     const now = Date.now();
     const dbl = ui.lastTap && ui.lastTap.id === id && now - ui.lastTap.t < 380;
     ui.lastTap = { id, t: now };
-    if (P.settings.view !== 'biz') {
-      if (m.personId) { ui.hl = ui.hl === m.personId ? null : m.personId; render(); return; }
-      if (real && dbl) openEditor(real);
-      return;
-    }
     if (e.target.closest('[data-tog]')) { ui.sel = id; toggleFold(id); return; }
     if (dbl) { openEditor(id); return; }
     if (ui.sel !== id) { ui.sel = id; render(); }
@@ -1761,7 +1543,7 @@
     let pd = null, drag = null, pan = null;
     const clearDrop = () => $$('.drop-child,.drop-before,.drop-after', tree).forEach((x) => x.classList.remove('drop-child', 'drop-before', 'drop-after'));
     const startDrag = () => {
-      if (!pd || P.settings.view !== 'biz' || pd.id === P.rootId || pd.id.startsWith('ua:')) return;
+      if (!pd || pd.id === P.rootId || pd.id.startsWith('ua:')) return;
       const sub = [];
       const col = (id) => { sub.push(id); (cur.t.kids[id] || []).forEach(col); };
       col(pd.id);
@@ -1900,7 +1682,6 @@
     if (ctrl && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
     if (ctrl && e.key.toLowerCase() === 'y') { e.preventDefault(); return redo(); }
     if (ctrl || e.altKey) return;
-    if (P.settings.view !== 'biz') return;
     const sel = ui.sel && P.nodes[ui.sel];
     switch (e.key) {
       case 'Enter': e.preventDefault(); if (!sel) ui.sel = P.rootId; addNode(e.shiftKey ? 'child' : 'sib'); break;
@@ -1915,20 +1696,20 @@
     }
   }
 
+  function setDir(d) { P.settings.dir = d; P.settings.dirSet = true; save(); render(); fitIfLarge(); }
   function setupUI() {
     $$('[data-ic]').forEach((el) => { if (el.classList.contains('nic')) el.innerHTML = icon(el.dataset.ic); else el.outerHTML = icon(el.dataset.ic); });
     $$('[data-logo]').forEach((el) => { el.outerHTML = LOGO; });
     $$('[data-go-home]').forEach((b) => (b.onclick = showHome));
     $$('#home [data-new]').forEach((b) => (b.onclick = () => startNew(b.dataset.new)));
     $('#homeImport').onclick = pickImport;
-    $('#homeBackup').onclick = () => { if (!store.projects.length) return toast('還沒有專案可以備份'); backup(true); renderHome(); };
+    $('#homeBackup').onclick = () => { if (!store.projects.length) return toast('還沒有工作圖可以備份'); backup(true); renderHome(); };
     $('#homeHelp').onclick = openHelp;
-    $('#projBtn').onclick = () => promptBox('專案改名', '專案名稱', P.name, (v) => renameProject(P, v));
+    $('#projBtn').onclick = () => promptBox('工作圖改名', '工作圖名稱', P.name, (v) => renameProject(P, v));
     $('#menuBtn').onclick = openMenu;
     $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
     $('#statsBtn').onclick = () => { ui.statsOpen = !ui.statsOpen; render(); };
-    $$('#viewSeg button').forEach((b) => (b.onclick = () => { P.settings.view = b.dataset.view; save(); render(); if (b.dataset.view !== 'time') fitIfLarge(); }));
-    $$('#dirSeg button').forEach((b) => (b.onclick = () => { P.settings.dir = b.dataset.dir; save(); render(); fitIfLarge(); }));
+    $$('#dirSeg button').forEach((b) => (b.onclick = () => setDir(b.dataset.dir)));
     $('#simpleChk').onchange = (e) => { P.settings.simple = e.target.checked; save(); render(); };
     $('#zIn').onclick = () => setScale(ui.scale * 1.2);
     $('#zOut').onclick = () => setScale(ui.scale / 1.2);
@@ -1950,9 +1731,8 @@
       if (tr.dataset.pid) { ui.hl = ui.hl === tr.dataset.pid ? null : tr.dataset.pid; render(); }
       else if (tr.dataset.nid) openEditor(tr.dataset.nid);
     });
-    $('#timeView').addEventListener('click', (e) => { const it = e.target.closest('[data-nid]'); if (it) openEditor(it.dataset.nid); });
     document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', () => { layoutTop(); if (!ui.home && P && P.settings.view !== 'time') applyScale(); });
+    window.addEventListener('resize', () => { layoutTop(); if (!ui.home && P) applyScale(); });
     if (window.ResizeObserver) new ResizeObserver(layoutTop).observe($('#top'));
     setupBoard();
   }
