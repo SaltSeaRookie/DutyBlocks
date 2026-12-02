@@ -2628,11 +2628,13 @@ window.DB_TEMPLATES = (function () {
     loadStore();
     setupUI();
     layoutTop();
-    if (!P) { showHome(); return; }
     const day = todayStr();
-    if (store.lastSnapDay !== day) { snapshot('每日自動快照'); store.lastSnapDay = day; }
-    save();
-    render(); fitIfLarge();
+    if (P && store.lastSnapDay !== day) {
+      snapshot('每日自動快照'); store.lastSnapDay = day;
+      try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* 空間不足時下次存檔會提示 */ }
+    }
+    // 一律從首頁開始；點工作圖卡片再進入
+    showHome();
   }
   // 讓測試或除錯可以讀取
   window.DutyBlocks = { get project() { return P; }, get store() { return store; }, compute: () => compute(P), stats: () => stats(P, compute(P)), render };
